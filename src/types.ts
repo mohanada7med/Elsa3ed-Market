@@ -909,6 +909,7 @@ export interface WahGovernorate {
   stories?: WahStory[];
   people?: LocalPerson[];
   events?: CulturalEvent[];
+  sellers?: Seller[];
   products?: Product[];
   createdAt: string;
   updatedAt: string;

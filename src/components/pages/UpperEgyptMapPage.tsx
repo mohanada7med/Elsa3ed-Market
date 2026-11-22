@@ -26,6 +26,7 @@ import {
   Search,
   Scroll,
   ShoppingBag,
+  Store,
   Utensils,
   X,
   Loader2,
@@ -67,7 +68,7 @@ const sortGovernoratesGeographically = (govs: MapGovernorateData[]): MapGovernor
 
 const TABS = [
   { id: 'places' as const, label: 'المعالم', icon: Landmark },
-  { id: 'crafts' as const, label: 'الصنايعية', icon: Hammer },
+  { id: 'sellers' as const, label: 'البياعين', icon: Store },
   { id: 'products' as const, label: 'السوق', icon: ShoppingBag },
   { id: 'foods' as const, label: 'السفرة', icon: Utensils },
   { id: 'folklore' as const, label: 'الحكايات', icon: Scroll },
@@ -403,10 +404,26 @@ export const UpperEgyptMapPage: React.FC = () => {
     [currentGovMarkers]
   );
 
-  const crafts = useMemo(
-    () => currentGovMarkers.filter((marker) => marker.type === 'craft'),
-    [currentGovMarkers]
-  );
+  const sellers = useMemo(() => {
+    if (!selectedGov || !Array.isArray(app.sellers)) return [];
+    const rawGovName = (selectedGov.name || '').replace(/^محافظة\s+/, '').trim();
+    const flexibleGovPattern = rawGovName
+      .replace(/[أإآا]/g, '[أإآا]')
+      .replace(/[ةه]/g, '[ةه]')
+      .replace(/[يى]/g, '[يى]');
+    const regex = rawGovName ? new RegExp(flexibleGovPattern, 'i') : null;
+    return app.sellers.filter((seller) => {
+      if (!seller || seller.status === 'suspended') return false;
+      const gov = String(seller.governorate || (seller as any).governorateId || '').trim();
+      if (gov === selectedGov.id || gov === `gov-${selectedGov.slug}` || gov === selectedGov.slug) return true;
+      if (gov === selectedGov.name || (rawGovName && gov === rawGovName)) return true;
+      if (regex && regex.test(gov)) return true;
+      return false;
+    }).sort((a, b) => {
+      if (Boolean(a.verified) !== Boolean(b.verified)) return b.verified ? 1 : -1;
+      return (b.rating || 0) - (a.rating || 0) || (b.salesCount || 0) - (a.salesCount || 0);
+    });
+  }, [selectedGov, app.sellers]);
 
   const foods = useMemo(() => {
     const foodMarkers = currentGovMarkers.filter((marker) => (marker as any).type === 'food');
@@ -426,25 +443,52 @@ export const UpperEgyptMapPage: React.FC = () => {
 
   const govMarketProducts = useMemo(() => {
     if (!selectedGov || !Array.isArray(products)) return [];
+    const rawGovName = (selectedGov.name || '').replace(/^محافظة\s+/, '').trim();
+    const flexibleGovPattern = rawGovName
+      .replace(/[أإآا]/g, '[أإآا]')
+      .replace(/[ةه]/g, '[ةه]')
+      .replace(/[يى]/g, '[يى]');
+    const regex = rawGovName ? new RegExp(flexibleGovPattern, 'i') : null;
+    const govSellerIds = new Set(sellers.map((s) => s.id));
+
     return products.filter((product) => {
-      const origin = product.specifications?.originGovernorate || product.sellerGovernorate;
-      const titleMatch = typeof product.title === 'string' && product.title.includes(selectedGov.name);
-      const tagMatch = Array.isArray(product.tags) && product.tags.includes(selectedGov.name);
-      return origin === selectedGov.name || titleMatch || tagMatch;
+      if (product.sellerId && govSellerIds.has(product.sellerId)) return true;
+      const origin = product.specifications?.originGovernorate || product.sellerGovernorate || (product as any).governorate;
+      if (origin) {
+        if (origin === selectedGov.name || origin === selectedGov.id || origin === selectedGov.slug) return true;
+        if (rawGovName && (origin === rawGovName || origin.includes(rawGovName))) return true;
+        if (regex && regex.test(origin)) return true;
+      }
+      const titleMatch = typeof product.title === 'string' && (product.title.includes(selectedGov.name) || (rawGovName && product.title.includes(rawGovName)));
+      const tagMatch = Array.isArray(product.tags) && (product.tags.includes(selectedGov.name) || (rawGovName && product.tags.includes(rawGovName)));
+      return titleMatch || tagMatch;
+    }).sort((a, b) => {
+      const aInGov = a.sellerId && govSellerIds.has(a.sellerId);
+      const bInGov = b.sellerId && govSellerIds.has(b.sellerId);
+      if (aInGov !== bInGov) return aInGov ? -1 : 1;
+      return (b.rating || 0) - (a.rating || 0) || ((b as any).salesCount || 0) - ((a as any).salesCount || 0);
     });
-  }, [products, selectedGov]);
+  }, [products, selectedGov, sellers]);
 
   const countsByGov = useMemo(() => {
-    const map: Record<string, { places: number; crafts: number }> = {};
+    const map: Record<string, { places: number; sellers: number }> = {};
     governorates.forEach((g) => {
-      const own = markers.filter((m) => m.governorateId === g.id || m.governorateName === g.name);
+      const ownPlaces = markers.filter(
+        (m) => (m.governorateId === g.id || m.governorateName === g.name) && m.type === 'place'
+      );
+      const rawGName = (g.name || '').replace(/^محافظة\s+/, '').trim();
+      const ownSellers = (app.sellers || []).filter((s) => {
+        if (!s || s.status === 'suspended') return false;
+        const sGov = String(s.governorate || (s as any).governorateId || '').trim();
+        return sGov === g.id || sGov === g.name || (rawGName && sGov.includes(rawGName));
+      });
       map[g.id] = {
-        places: own.filter((m) => m.type === 'place').length,
-        crafts: own.filter((m) => m.type === 'craft').length,
+        places: ownPlaces.length,
+        sellers: ownSellers.length,
       };
     });
     return map;
-  }, [governorates, markers]);
+  }, [governorates, markers, app.sellers]);
 
   const availableRegions = useMemo(() => {
     const set = new Set<string>();
@@ -652,7 +696,7 @@ if (isLoading) {
               >
                 {filteredGovernorates.map((gov, index) => {
                   const originalIndex = governorates.findIndex((g) => g.id === gov.id);
-                  const counts = countsByGov[gov.id] || { places: 0, crafts: 0 };
+                  const counts = countsByGov[gov.id] || { places: 0, sellers: 0 };
                   const stamped = Boolean(visited[gov.id]);
 
                   // لو الـ 10 تذاكر معروضين كاملين: نطبق رصة (3 - 2 - 3 - 2)
@@ -716,10 +760,10 @@ if (isLoading) {
                                     {counts.places} معالم
                                   </span>
                                 )}
-                                {counts.crafts > 0 && (
+                                {counts.sellers > 0 && (
                                   <span className="flex items-center gap-1">
-                                    <Hammer size={12} className="text-primary dark:text-primary-hover" />
-                                    {counts.crafts} حرف
+                                    <Store size={12} className="text-primary dark:text-primary-hover" />
+                                    {counts.sellers} بياعين
                                   </span>
                                 )}
                               </div>
@@ -917,7 +961,7 @@ if (isLoading) {
                             const active = activeTab === tab.id;
                             const count =
                               tab.id === 'places' ? places.length
-                                : tab.id === 'crafts' ? crafts.length
+                                : tab.id === 'sellers' ? sellers.length
                                   : tab.id === 'products' ? govMarketProducts.length
                                     : tab.id === 'foods' ? foods.length
                                       : null;
@@ -994,30 +1038,49 @@ if (isLoading) {
                                 )
                               )}
 
-                              {activeTab === 'crafts' && (
-                                crafts.length > 0 ? (
+                              {activeTab === 'sellers' && (
+                                sellers.length > 0 ? (
                                   <ul className="space-y-3">
-                                    {crafts.map((craft) => (
+                                    {sellers.map((seller) => (
                                       <motion.li
-                                        key={craft.id}
+                                        key={seller.id}
                                         variants={rise}
-                                        className="flex items-center gap-4 border-b-2 border-dashed border-espresso/25 pb-3 dark:border-[#C99444]/30"
+                                        whileHover={{ x: -4 }}
+                                        onClick={() => {
+                                          if (typeof (app as any).navigateToSeller === 'function') {
+                                            (app as any).navigateToSeller(seller.id);
+                                          }
+                                        }}
+                                        className="flex items-center gap-4 border-b-2 border-dashed border-espresso/25 p-2 pb-3 dark:border-[#C99444]/30 cursor-pointer transition-colors hover:bg-espresso/5 dark:hover:bg-white/5 rounded-lg"
                                       >
                                         <img
-                                          src={getHighQualityImage(craft.coverImage, 300)}
-                                          alt={craft.title}
+                                          src={getHighQualityImage(seller.avatar || seller.coverImage, 300)}
+                                          alt={seller.brandName || seller.name}
                                           loading="lazy"
                                           className="h-16 w-16 shrink-0 rounded-full border-2 border-espresso/70 object-cover dark:border-[#C99444]"
                                         />
-                                        <div className="min-w-0">
-                                          <h4 className="truncate text-base font-black">{craft.title}</h4>
-                                          <p className="line-clamp-2 text-xs leading-relaxed text-black/65 dark:text-white/65">{craft.shortDescription}</p>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-2">
+                                            <h4 className="truncate text-base font-black">{seller.brandName || seller.name}</h4>
+                                            {seller.verified && (
+                                              <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-black text-primary dark:text-primary-hover">
+                                                موثق
+                                              </span>
+                                            )}
+                                          </div>
+                                          <p className="line-clamp-2 text-xs leading-relaxed text-black/65 dark:text-white/65">
+                                            {seller.bio || seller.story || seller.specialty || 'صانع وبائع معتمد من المحافظة.'}
+                                          </p>
+                                          <div className="mt-1 flex items-center justify-between text-[11px] font-bold text-primary dark:text-primary-hover">
+                                            <span>{seller.specialty || 'حرفي صعيدي أصيل'}</span>
+                                            <span>زيارة الورشة ومعروضاتها ←</span>
+                                          </div>
                                         </div>
                                       </motion.li>
                                     ))}
                                   </ul>
                                 ) : (
-                                  <p className="text-sm text-black/55 dark:text-white/55">لسه مفيش حرف متسجلة للمحافظة دي في الداتابيز.</p>
+                                  <p className="text-sm text-black/55 dark:text-white/55">لسه مفيش بياعين أو شيوخ صنعة متسجلين للمحافظة دي في الداتابيز.</p>
                                 )
                               )}
 

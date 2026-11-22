@@ -215,6 +215,22 @@ router.get('/governorates/:slugOrId', async (req: AuthenticatedRequest, res: Res
       return res.status(404).json({ success: false, error: 'المحافظة غير موجودة', code: 'NOT_FOUND' });
     }
 
+    const rawGovName = (gov.name || '').replace(/^محافظة\s+/, '').trim();
+    const govAliases = Array.from(new Set([
+      gov.id,
+      gov.slug,
+      `gov-${gov.slug}`,
+      gov.name,
+      rawGovName,
+      `محافظة ${rawGovName}`
+    ].filter(Boolean)));
+
+    const flexibleGovPattern = rawGovName
+      .replace(/[أإآا]/g, '[أإآا]')
+      .replace(/[ةه]/g, '[ةه]')
+      .replace(/[يى]/g, '[يى]');
+    const govNameRegex = new RegExp(flexibleGovPattern, 'i');
+
     let places: any[] = [];
     let crafts: any[] = [];
     let stories: any[] = [];
@@ -224,6 +240,7 @@ router.get('/governorates/:slugOrId', async (req: AuthenticatedRequest, res: Res
     let seasons: any[] = [];
     let cities: any[] = [];
     let villages: any[] = [];
+    let sellers: any[] = [];
     let products: any[] = [];
 
     if (isMongo && db) {
@@ -236,64 +253,102 @@ router.get('/governorates/:slugOrId', async (req: AuthenticatedRequest, res: Res
         seasonsDocs,
         citiesDocs,
         villagesDocs,
-        productsDocs
+        sellersDocs
       ] = await Promise.all([
         db.collection('wah_heritage_places').find({
-          $or: [{ governorateId: gov.id }, { governorateName: gov.name }],
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ],
           status: { $ne: 'archived' }
         }).toArray(),
         db.collection('wah_cultural_crafts').find({
           $or: [
-            { governorates: gov.name },
-            { governorates: gov.id },
-            { governorateName: gov.name },
-            { governorateId: gov.id }
+            { governorates: { $in: govAliases } },
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } },
+            { governorates: { $regex: govNameRegex } }
           ],
           status: { $ne: 'archived' }
         }).toArray(),
         db.collection('wah_local_people').find({
-          $or: [{ governorateId: gov.id }, { governorateName: gov.name }],
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ],
           ...(req.user?.role === 'admin'
             ? { status: { $ne: 'archived' } }
             : { status: { $nin: ['draft', 'pending_review', 'rejected', 'archived'] } })
         }).toArray(),
         db.collection('wah_food').find({
           $or: [
-            { governorateId: gov.id },
-            { governorateId: gov.slug },
-            { governorateName: gov.name },
-            { governorates: gov.name }
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorates: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } },
+            { governorates: { $regex: govNameRegex } }
           ],
           status: { $ne: 'archived' }
         }).toArray(),
         db.collection('wah_events').find({
-          $or: [{ governorateId: gov.id }, { governorateName: gov.name }],
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ],
           status: { $ne: 'archived' }
         }).toArray(),
         db.collection('wah_seasons').find({
           $or: [
-            { governorateId: gov.id },
-            { governorateId: gov.slug },
-            { governorateId: `gov-${gov.slug}` },
-            { governorateName: gov.name }
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
           ],
           status: { $ne: 'archived' }
         }).toArray(),
         db.collection('wah_cities').find({
-          $or: [{ governorateId: gov.id }, { governorateName: gov.name }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }).toArray(),
         db.collection('wah_villages').find({
-          $or: [{ governorateId: gov.id }, { governorateName: gov.name }]
-        }).toArray(),
-        db.collection('products').find({
           $or: [
-            { sellerGovernorate: gov.name },
-            { 'specifications.originGovernorate': gov.name },
-            { sellerGovernorate: { $regex: gov.name, $options: 'i' } }
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
+        }).toArray(),
+        db.collection('sellers').find({
+          $or: [
+            { governorate: { $in: govAliases } },
+            { governorate: { $regex: govNameRegex } },
+            { governorateId: { $in: govAliases } }
           ],
-          approvalStatus: 'approved'
+          status: { $ne: 'suspended' }
         }).toArray()
       ]);
+
+      const sellerIds = sellersDocs.map((s: any) => s.id).filter(Boolean);
+
+      const productsDocs = await db.collection('products').find({
+        $or: [
+          { sellerGovernorate: { $in: govAliases } },
+          { sellerGovernorate: { $regex: govNameRegex } },
+          { heritageGovernorate: { $in: govAliases } },
+          { heritageGovernorate: { $regex: govNameRegex } },
+          { governorate: { $in: govAliases } },
+          { governorate: { $regex: govNameRegex } },
+          { 'specifications.originGovernorate': { $in: govAliases } },
+          { 'specifications.originGovernorate': { $regex: govNameRegex } },
+          ...(sellerIds.length > 0 ? [{ sellerId: { $in: sellerIds } }] : [])
+        ],
+        approvalStatus: 'approved'
+      }).toArray();
 
       places = placesDocs;
       crafts = craftsDocs;
@@ -304,29 +359,49 @@ router.get('/governorates/:slugOrId', async (req: AuthenticatedRequest, res: Res
       seasons = seasonsDocs;
       cities = citiesDocs;
       villages = villagesDocs;
+      sellers = sellersDocs;
       products = productsDocs;
     } else {
-      places = memoryDb.heritagePlaces.filter(p => (p.governorateId === gov!.id || p.governorateName === gov!.name) && p.status !== 'archived');
-      crafts = memoryDb.culturalCrafts.filter(c => (
-        (c.governorates && (c.governorates.includes(gov!.name) || c.governorates.includes(gov!.id))) ||
-        c.governorateName === gov!.name ||
-        c.governorateId === gov!.id
+      const matchesGov = (val?: string | string[] | null) => {
+        if (!val) return false;
+        if (Array.isArray(val)) {
+          return val.some(v => matchesGov(v));
+        }
+        const s = String(val).trim();
+        return govAliases.includes(s) || govNameRegex.test(s);
+      };
+
+      places = (memoryDb.heritagePlaces || []).filter(p => (matchesGov(p.governorateId) || matchesGov(p.governorateName)) && p.status !== 'archived');
+      crafts = (memoryDb.culturalCrafts || []).filter(c => (
+        matchesGov(c.governorates) ||
+        matchesGov(c.governorateName) ||
+        matchesGov(c.governorateId)
       ) && c.status !== 'archived');
-      stories = memoryDb.wahStories.filter(s => (s.governorateId === gov!.id || s.governorateName === gov!.name) && s.status !== 'archived');
-      people = memoryDb.localPeople.filter(p =>
-        (p.governorateId === gov!.id || p.governorateName === gov!.name) &&
+      stories = (memoryDb.wahStories || []).filter(s => (matchesGov(s.governorateId) || matchesGov(s.governorateName)) && s.status !== 'archived');
+      people = (memoryDb.localPeople || []).filter(p =>
+        (matchesGov(p.governorateId) || matchesGov(p.governorateName)) &&
         (req.user?.role === 'admin'
           ? p.status !== 'archived'
           : !['draft', 'pending_review', 'rejected', 'archived'].includes(p.status))
       );
-      foods = memoryDb.upperEgyptFood.filter(f => (
-        f.governorateId === gov!.id ||
-        f.governorateName === gov!.name ||
-        (f as any).governorates?.includes(gov!.name)
+      foods = (memoryDb.upperEgyptFood || []).filter(f => (
+        matchesGov(f.governorateId) ||
+        matchesGov(f.governorateName) ||
+        matchesGov((f as any).governorates)
       ) && f.status !== 'archived');
-      events = memoryDb.culturalEvents.filter(e => (e.governorateId === gov!.id || e.governorateName === gov!.name) && e.status !== 'archived');
-      seasons = memoryDb.seasons.filter(s => s.governorateId === gov!.id || s.governorateName === gov!.name);
-      products = memoryDb.products.filter(p => (p.sellerGovernorate === gov!.name || p.specifications?.originGovernorate === gov!.name) && p.approvalStatus === 'approved');
+      events = (memoryDb.culturalEvents || []).filter(e => (matchesGov(e.governorateId) || matchesGov(e.governorateName)) && e.status !== 'archived');
+      seasons = ((memoryDb as any).seasons || []).filter((s: any) => matchesGov(s.governorateId) || matchesGov(s.governorateName));
+      cities = ((memoryDb as any).cities || []).filter((c: any) => matchesGov(c.governorateId) || matchesGov(c.governorateName));
+      villages = ((memoryDb as any).villages || []).filter((v: any) => matchesGov(v.governorateId) || matchesGov(v.governorateName));
+      sellers = (memoryDb.sellers || []).filter(s => (matchesGov(s.governorate) || matchesGov((s as any).governorateId)) && s.status !== 'suspended');
+      const sellerIds = new Set(sellers.map(s => s.id));
+      products = (memoryDb.products || []).filter(p => (
+        matchesGov(p.sellerGovernorate) ||
+        matchesGov((p as any).heritageGovernorate) ||
+        matchesGov((p as any).governorate) ||
+        matchesGov(p.specifications?.originGovernorate) ||
+        sellerIds.has(p.sellerId)
+      ) && (p.approvalStatus === 'approved' || !p.approvalStatus));
     }
 
     // Normalize child records for seamless frontend presentation
@@ -383,6 +458,7 @@ router.get('/governorates/:slugOrId', async (req: AuthenticatedRequest, res: Res
       seasons: normalizedSeasons,
       cities,
       villages,
+      sellers,
       products
     };
 
@@ -2812,6 +2888,20 @@ router.get('/governorates/:slugOrId/dashboard', async (req: Request, res: Respon
 
     const govId = gov.id;
     const govName = gov.name;
+    const rawGovName = (gov.name || '').replace(/^محافظة\s+/, '').trim();
+    const govAliases = Array.from(new Set([
+      gov.id,
+      gov.slug,
+      `gov-${gov.slug}`,
+      gov.name,
+      rawGovName,
+      `محافظة ${rawGovName}`
+    ].filter(Boolean)));
+    const flexibleGovPattern = rawGovName
+      .replace(/[أإآا]/g, '[أإآا]')
+      .replace(/[ةه]/g, '[ةه]')
+      .replace(/[يى]/g, '[يى]');
+    const govNameRegex = new RegExp(flexibleGovPattern, 'i');
 
     if (isMongo && db) {
       const [
@@ -2837,46 +2927,106 @@ router.get('/governorates/:slugOrId/dashboard', async (req: Request, res: Respon
         pendingSeasons
       ] = await Promise.all([
         db.collection('wah_heritage_places').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('wah_heritage_places').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }],
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ],
           category: { $in: ['temple', 'monastery', 'mosque', 'museum', 'tomb', 'heritage_village'] }
         }),
         db.collection('wah_cultural_crafts').countDocuments({
           $or: [
-            { governorates: { $in: [govName, govId] } },
-            { governorateName: govName },
-            { governorateId: govId }
+            { governorates: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } },
+            { governorates: { $regex: govNameRegex } }
           ]
         }),
         db.collection('wah_food').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorates: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('wah_local_people').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('wah_local_people').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }],
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ],
           craftOrSkill: { $exists: true, $ne: '' }
         }),
         db.collection('wah_stories').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('wah_events').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('wah_seasons').countDocuments({
-          $or: [{ governorateId: govId }, { governorateName: govName }]
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
         }),
         db.collection('reels').countDocuments({
-          $or: [{ governorate: govName }, { governorateId: govId }]
+          $or: [
+            { governorate: { $in: govAliases } },
+            { governorate: { $regex: govNameRegex } },
+            { governorateId: { $in: govAliases } }
+          ]
         }),
         db.collection('products').countDocuments({
-          $or: [{ sellerGovernorate: govName }, { governorateId: govId }]
+          $or: [
+            { sellerGovernorate: { $in: govAliases } },
+            { sellerGovernorate: { $regex: govNameRegex } },
+            { heritageGovernorate: { $in: govAliases } },
+            { heritageGovernorate: { $regex: govNameRegex } },
+            { governorate: { $in: govAliases } },
+            { governorate: { $regex: govNameRegex } },
+            { 'specifications.originGovernorate': { $in: govAliases } },
+            { 'specifications.originGovernorate': { $regex: govNameRegex } }
+          ]
         }),
-        db.collection('wah_cities').countDocuments({ governorateId: govId }),
-        db.collection('wah_villages').countDocuments({ governorateId: govId }),
+        db.collection('wah_cities').countDocuments({
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
+        }),
+        db.collection('wah_villages').countDocuments({
+          $or: [
+            { governorateId: { $in: govAliases } },
+            { governorateName: { $in: govAliases } },
+            { governorateName: { $regex: govNameRegex } }
+          ]
+        }),
         // Pending reviews counts
         db.collection('wah_heritage_places').countDocuments({
           $and: [
@@ -2957,19 +3107,36 @@ router.get('/governorates/:slugOrId/dashboard', async (req: Request, res: Respon
     }
 
     // In-memory fallback
-    const places = memoryDb.heritagePlaces.filter((p) => p.governorateId === govId || p.governorateName === govName);
+    const matchesGov = (val?: string | string[] | null) => {
+      if (!val) return false;
+      if (Array.isArray(val)) {
+        return val.some(v => matchesGov(v));
+      }
+      const s = String(val).trim();
+      return govAliases.includes(s) || govNameRegex.test(s);
+    };
+
+    const places = memoryDb.heritagePlaces.filter((p) => matchesGov(p.governorateId) || matchesGov(p.governorateName));
     const heritageSites = places.filter((p) => ['temple', 'monastery', 'mosque', 'museum', 'tomb', 'heritage_village'].includes(p.category));
-    const crafts = memoryDb.culturalCrafts.filter((c) => c.governorates.includes(govName));
-    const foods = memoryDb.upperEgyptFood.filter((f) => f.governorateId === govId || f.governorateName === govName);
-    const people = memoryDb.localPeople.filter((p) => p.governorateId === govId || p.governorateName === govName);
+    const crafts = memoryDb.culturalCrafts.filter((c) => matchesGov(c.governorates) || matchesGov(c.governorateName) || matchesGov(c.governorateId));
+    const foods = memoryDb.upperEgyptFood.filter((f) => matchesGov(f.governorateId) || matchesGov(f.governorateName) || matchesGov((f as any).governorates));
+    const people = memoryDb.localPeople.filter((p) => matchesGov(p.governorateId) || matchesGov(p.governorateName));
     const artisans = people.filter((p) => !!p.craftOrSkill);
-    const stories = memoryDb.wahStories.filter((s) => s.governorateId === govId || s.governorateName === govName);
-    const events = memoryDb.culturalEvents.filter((e) => e.governorateId === govId || e.governorateName === govName);
-    const seasons = ((memoryDb as any).seasons || []).filter((s: any) => s.governorateId === govId || s.governorateName === govName);
-    const reels = (memoryDb.reels || []).filter((r: any) => r.governorate === govName);
-    const products = memoryDb.products.filter((p: any) => p.sellerGovernorate === govName);
-    const cities = ((memoryDb as any).cities || []).filter((c: any) => c.governorateId === govId);
-    const villages = ((memoryDb as any).villages || []).filter((v: any) => v.governorateId === govId);
+    const stories = memoryDb.wahStories.filter((s) => matchesGov(s.governorateId) || matchesGov(s.governorateName));
+    const events = memoryDb.culturalEvents.filter((e) => matchesGov(e.governorateId) || matchesGov(e.governorateName));
+    const seasons = ((memoryDb as any).seasons || []).filter((s: any) => matchesGov(s.governorateId) || matchesGov(s.governorateName));
+    const reels = (memoryDb.reels || []).filter((r: any) => matchesGov((r as any).governorate) || matchesGov((r as any).governorateId));
+    const sellers = (memoryDb.sellers || []).filter((s: any) => matchesGov(s.governorate) || matchesGov(s.governorateId));
+    const sellerIds = new Set(sellers.map(s => s.id));
+    const products = memoryDb.products.filter((p: any) =>
+      matchesGov(p.sellerGovernorate) ||
+      matchesGov((p as any).heritageGovernorate) ||
+      matchesGov((p as any).governorate) ||
+      matchesGov(p.specifications?.originGovernorate) ||
+      sellerIds.has(p.sellerId)
+    );
+    const cities = ((memoryDb as any).cities || []).filter((c: any) => matchesGov(c.governorateId) || matchesGov(c.governorateName));
+    const villages = ((memoryDb as any).villages || []).filter((v: any) => matchesGov(v.governorateId) || matchesGov(v.governorateName));
 
     const pendingReviewCount =
       places.filter((p: any) => p.status === 'pending_review').length +

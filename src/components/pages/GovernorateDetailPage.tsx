@@ -32,11 +32,11 @@ import {
 
 import {
   HeritagePlace,
-  CulturalCraft,
   LocalPerson,
   UpperEgyptFood,
   CulturalEvent,
   Product,
+  Seller,
 } from '../../types';
 
 const EMPTY_MEDIA_LIST: string[] = [];
@@ -123,15 +123,18 @@ const createGovernorateEditDraft = (governorate: WahGovernorate): GovernorateEdi
 });
 
 const NILE_ORDER_MAP: Record<string, number> = {
-  'bani-suef': 1,
-  'beni-suef': 1,
-  minya: 2,
-  asyut: 3,
-  sohag: 4,
-  qena: 5,
-  luxor: 6,
-  aswan: 7,
-  'new-valley': 8,
+  fayoum: 1,
+  fayyum: 1,
+  'bani-suef': 2,
+  'beni-suef': 2,
+  minya: 3,
+  asyut: 4,
+  sohag: 5,
+  qena: 6,
+  luxor: 7,
+  aswan: 8,
+  'new-valley': 9,
+  'red-sea': 10,
 };
 
 const GOVERNORATE_PATTERN_CONFIG: Record<string, { position: string; transform?: string; scale?: number }> = {
@@ -151,11 +154,13 @@ export const GovernorateDetailPage: React.FC = () => {
   const {
     selectedGovernorateSlug,
     navigateToPlace,
-    navigateToCraft,
     navigateToPerson,
     navigateToFood,
     navigateToEvent,
     navigateToProduct,
+    navigateToSeller,
+    sellers: appSellers = [],
+    products: appProducts = [],
     setActivePage,
     addToast,
     currentUser,
@@ -270,7 +275,77 @@ export const GovernorateDetailPage: React.FC = () => {
     return combined;
   }, [rawEvents, rawSeasons]);
 
-  const products = governorate?.products || [];
+  const rawGovName = useMemo(
+    () => (governorate?.name || '').replace(/^محافظة\s+/, '').trim(),
+    [governorate?.name]
+  );
+
+  const govRegex = useMemo(() => {
+    if (!rawGovName) return null;
+    const normalized = rawGovName
+      .replace(/[أإآا]/g, '[أإآا]')
+      .replace(/[ةه]/g, '[ةه]')
+      .replace(/[يى]/g, '[يى]');
+    return new RegExp(normalized, 'i');
+  }, [rawGovName]);
+
+  const matchesGovernorate = useMemo(() => {
+    return (govField?: string | null) => {
+      if (!govField) return false;
+      const val = String(govField).trim();
+      if (governorate?.id && (val === governorate.id || val === `gov-${governorate.slug}`)) return true;
+      if (governorate?.slug && val.toLowerCase() === governorate.slug.toLowerCase()) return true;
+      if (rawGovName && (val === rawGovName || val === `محافظة ${rawGovName}`)) return true;
+      if (govRegex && govRegex.test(val)) return true;
+      return false;
+    };
+  }, [governorate?.id, governorate?.slug, rawGovName, govRegex]);
+
+  const sellers = useMemo(() => {
+    const map = new Map<string, any>();
+    (governorate?.sellers || []).forEach((s: any) => {
+      if (s?.id) map.set(s.id, s);
+    });
+    (appSellers || []).forEach((s: any) => {
+      if (s?.id && !map.has(s.id)) {
+        if (matchesGovernorate(s.governorate) || matchesGovernorate((s as any).governorateId)) {
+          map.set(s.id, s);
+        }
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      if (Boolean(a.verified) !== Boolean(b.verified)) return b.verified ? 1 : -1;
+      return (b.rating || 0) - (a.rating || 0) || (b.salesCount || 0) - (a.salesCount || 0);
+    });
+  }, [governorate?.sellers, appSellers, matchesGovernorate]);
+
+  const sellerIds = useMemo(() => new Set(sellers.map((s) => s.id)), [sellers]);
+
+  const products = useMemo(() => {
+    const map = new Map<string, any>();
+    (governorate?.products || []).forEach((p: any) => {
+      if (p?.id) map.set(p.id, p);
+    });
+    (appProducts || []).forEach((p: any) => {
+      if (p?.id && !map.has(p.id)) {
+        const matchesSeller = p.sellerId && sellerIds.has(p.sellerId);
+        const matchesOrigin =
+          matchesGovernorate(p.sellerGovernorate) ||
+          matchesGovernorate((p as any).heritageGovernorate) ||
+          matchesGovernorate((p as any).governorate) ||
+          matchesGovernorate(p.specifications?.originGovernorate);
+        if (matchesSeller || matchesOrigin) {
+          map.set(p.id, p);
+        }
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => {
+      const aInGov = a.sellerId && sellerIds.has(a.sellerId);
+      const bInGov = b.sellerId && sellerIds.has(b.sellerId);
+      if (aInGov !== bInGov) return aInGov ? -1 : 1;
+      return (b.rating || 0) - (a.rating || 0) || ((b as any).salesCount || 0) - ((a as any).salesCount || 0);
+    });
+  }, [governorate?.products, appProducts, sellerIds, matchesGovernorate]);
   const governorateVideos = useMemo(
     () =>
       Array.from(
@@ -378,20 +453,20 @@ export const GovernorateDetailPage: React.FC = () => {
     () => [
       { id: 'overview', number: 'ص ١', label: 'الافتتاحية والحكاية', icon: ScrollText },
       { id: 'places', number: 'ص ٢', label: 'شواهد ومعالم', icon: Landmark, count: places.length },
-      { id: 'crafts', number: 'ص ٣', label: 'أهل الصنعة', icon: Sparkles, count: crafts.length },
-      { id: 'people', number: 'ص ٤', label: 'سير وتراجم', icon: Users, count: people.length },
-      { id: 'food', number: 'ص ٥', label: 'زاد البيوت', icon: Utensils, count: foods.length },
-      { id: 'events', number: 'ص ٦', label: 'دفتر المواسم', icon: CalendarDays, count: events.length },
-      { id: 'market', number: 'ص ٧', label: 'وكالة الصعيد', icon: Store, count: products.length },
+      { id: 'people', number: 'ص ٣', label: 'سير وتراجم', icon: Users, count: people.length },
+      { id: 'sellers', number: 'ص ٤', label: 'شيوخ الصنعة والورش', icon: Store, count: sellers.length },
+      { id: 'market', number: 'ص ٥', label: 'وكالة وسوق الصعيد', icon: Package, count: products.length },
+      { id: 'food', number: 'ص ٦', label: 'زاد البيوت والمطبخ', icon: Utensils, count: foods.length },
+      { id: 'events', number: 'ص ٧', label: 'دفتر المواسم والموالد', icon: CalendarDays, count: events.length },
       { id: 'videos', number: 'ص ٨', label: 'الشريط المصور', icon: Film, count: governorateVideos.length },
     ],
     [
       places.length,
-      crafts.length,
       people.length,
+      sellers.length,
+      products.length,
       foods.length,
       events.length,
-      products.length,
       governorateVideos.length,
     ]
   );
@@ -857,62 +932,11 @@ export const GovernorateDetailPage: React.FC = () => {
         </section>
 
         {/* =======================================================
-            PAGE 03: CRAFTS (ملف الصنايع والحرف)
-        ======================================================= */}
-        <section id="crafts" className="scroll-mt-20 pb-20">
-          <BroadsheetHeader
-            pageNumber="صفحة (٣)"
-            category="ملف الإنتاج المحلي والمهارات اليدوية"
-            title="الصنعة لسه عايشة في إيد أهلها"
-            count={crafts.length}
-          />
-
-          {crafts.length > 0 ? (
-            <div className="mt-8 grid gap-6 md:grid-cols-2">
-              {crafts.slice(0, 8).map((craft: CulturalCraft, index: number) => (
-                <button
-                  key={craft.id || craft.slug || index}
-                  onClick={() => navigateToCraft(craft.slug || craft.id)}
-                  className="group flex flex-col overflow-hidden border-2 border-[#261910] bg-[#FAF6EE] text-right transition hover:bg-[#EAE0CE] dark:border-[#C99444]/50 dark:bg-[#1D140E] sm:flex-row"
-                >
-                  <div className="h-48 w-full shrink-0 overflow-hidden border-b border-[#261910] sm:h-auto sm:w-44 sm:border-b-0 sm:border-l dark:border-[#C99444]/50">
-                    <img
-                      src={getImage(craft)}
-                      alt={craft.title}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    />
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between p-5">
-                    <div>
-                      <span className="text-[11px] font-black text-[#9E5A24] dark:text-[#C99444]">
-                        حرفة تقليدية • رقم ({index + 1})
-                      </span>
-                      <h3 className="mt-1 text-xl font-black group-hover:underline">{craft.title || 'حرفة تراثية'}</h3>
-                      <p className="mt-2 line-clamp-2 text-xs font-bold leading-6 text-[#5C4532] dark:text-[#BCA892]">
-                        {craft.shortDescription || craft.history || 'صنعة متوارثة من أهل المكان.'}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 flex items-center gap-1 text-xs font-black text-[#261910] dark:text-[#C99444]">
-                      <span>مطالعة تفاصيل الصنعة</span>
-                      <ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-1" />
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <EmptyState text="لم يتم إدراج حرف يدوية في هذا الباب بعد." />
-          )}
-        </section>
-
-        {/* =======================================================
-            PAGE 04: PEOPLE (سير وتراجم أهل المكان)
+            PAGE 03: PEOPLE (سير وتراجم أهل المكان)
         ======================================================= */}
         <section id="people" className="scroll-mt-20 pb-20">
           <BroadsheetHeader
-            pageNumber="صفحة (٤)"
+            pageNumber="صفحة (٣)"
             category="باب السير والتراجم الشعبية"
             title="الناس هم التراث.. وجوه صنعت ذاكرة المكان"
             count={people.length}
@@ -960,11 +984,189 @@ export const GovernorateDetailPage: React.FC = () => {
         </section>
 
         {/* =======================================================
-            PAGE 05: FOOD (زاد البيوت والمطبخ الصعيدي)
+            PAGE 04: SELLERS / ARTISANS (شيوخ الصنعة وأهل الورش)
+        ======================================================= */}
+        <section id="sellers" className="scroll-mt-20 pb-20">
+          <BroadsheetHeader
+            pageNumber="صفحة (٤)"
+            category={`شيوخ الصنعة • ورش ومصانع ${governorate.name}`}
+            title="أهل اليد العافية.. ورش تنبض بالحياة والإبداع"
+            count={sellers.length}
+          />
+
+          {sellers.length > 0 ? (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {sellers.map((seller: Seller, index: number) => {
+                const cover = seller.coverImage || seller.avatar || getImage(seller);
+                const craftYear = seller.craftSinceYear ? `خبرة متوارثة منذ عام ${seller.craftSinceYear}` : seller.joinedDate ? `صانع معتمد في وَهْ` : 'ورشة متخصصة';
+                return (
+                  <button
+                    key={seller.id || index}
+                    onClick={() => navigateToSeller(seller.id)}
+                    className="group flex flex-col justify-between border-2 border-[#261910] bg-[#FAF6EE] p-5 text-right transition hover:-translate-y-1 hover:bg-[#EAE0CE] dark:border-[#C99444]/50 dark:bg-[#1D140E] dark:hover:bg-[#281C14]"
+                  >
+                    <div>
+                      {/* Workshop Cover / Avatar Header */}
+                      <div className="relative aspect-[16/10] overflow-hidden border border-[#261910] dark:border-[#C99444]/40">
+                        <img
+                          src={cover}
+                          alt={seller.brandName || seller.name}
+                          className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                        <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                          <img
+                            src={seller.avatar || cover}
+                            alt={seller.name}
+                            className="h-10 w-10 rounded-full border-2 border-white object-cover shadow"
+                          />
+                          <div className="text-right text-white">
+                            <span className="block text-xs font-black drop-shadow">
+                              {seller.brandName || seller.name}
+                            </span>
+                            <span className="block text-[10px] text-amber-200">
+                              {seller.governorate || governorate.name}
+                            </span>
+                          </div>
+                        </div>
+
+                        {seller.verified && (
+                          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-[#C99444] px-2 py-0.5 text-[10px] font-black text-black">
+                            <Sparkles className="h-3 w-3" />
+                            صانع موثق
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Info & Bio */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between text-[11px] font-black text-[#9E5A24] dark:text-[#C99444]">
+                          <span>{seller.specialty || seller.badge || 'حرفي صعيدي أصيل'}</span>
+                          <span>{craftYear}</span>
+                        </div>
+
+                        <h3 className="mt-2 text-xl font-black group-hover:underline">
+                          {seller.brandName || seller.name}
+                        </h3>
+
+                        <p className="mt-2 line-clamp-3 text-xs font-bold leading-6 text-[#5C4532] dark:text-[#BCA892]">
+                          {seller.bio || seller.story || `حرفي متميز من محافظة ${governorate.name} يقدم أعمالاً أصيلة تعكس هوية المحافظة وعراقتها.`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex items-center justify-between border-t border-dashed border-[#261910]/30 pt-3 text-xs font-black dark:border-white/15">
+                      <span className="text-[#9E5A24] group-hover:text-primary dark:text-[#C99444]">
+                        زيارة ورشة الصانع ومعروضاته
+                      </span>
+                      <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-1" />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mt-8 border-2 border-dashed border-[#261910]/30 bg-[#FAF6EE]/60 p-10 text-center dark:border-[#C99444]/30 dark:bg-[#1D140E]/60">
+              <Store className="mx-auto mb-3 h-10 w-10 text-[#9E5A24]/60 dark:text-[#C99444]/60" />
+              <h4 className="text-base font-black">جاري حصر وتوثيق شيوخ الصنعة وأهل الورش</h4>
+              <p className="mt-2 text-xs font-bold leading-6 text-[#7A6048] dark:text-[#BCA892]">
+                هل أنت صانع أو صاحب ورشة حرفية في محافظة {governorate.name}؟ انضم لمنصة وَهْ واعرض ورشتك وتراثك لجمهور الصعيد ومصر كلها.
+              </p>
+              <button
+                onClick={() => setActivePage('sellers')}
+                className="mt-4 inline-flex items-center gap-2 border border-[#261910] bg-[#261910] px-5 py-2.5 text-xs font-black text-white transition hover:bg-primary dark:border-[#C99444] dark:bg-[#C99444] dark:text-[#150E0A]"
+              >
+                دليل حرفيي وصناع الصعيد
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* =======================================================
+            PAGE 05: MARKET (إعلانات وكالة وسوق المحافظة)
+        ======================================================= */}
+        <section id="market" className="scroll-mt-20 pb-20">
+          <div className="border-4 border-double border-[#261910] bg-[#EAE0CE] p-7 dark:border-[#C99444] dark:bg-[#221710] sm:p-10">
+            <div className="flex flex-col justify-between gap-6 border-b-2 border-[#261910] pb-6 dark:border-[#C99444] lg:flex-row lg:items-end">
+              <div>
+                <div className="text-xs font-black text-[#9E5A24] dark:text-[#C99444]">
+                  صفحة (٥) • وكالة وسوق الحرفيين بمحافظة {governorate.name}
+                </div>
+                <h2 className="mt-2 text-3xl font-black sm:text-5xl">خد حتة من الحكاية معاك</h2>
+                <p className="mt-2 max-w-xl text-sm font-bold leading-7 text-[#5C4532] dark:text-[#D5C5B0]">
+                  معروضات أصلية من شغل إيد الحرفيين في {governorate.name}، متاحة للشراء المباشر.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setActivePage('market')}
+                className="inline-flex w-fit items-center gap-2 bg-[#261910] px-7 py-4 text-xs font-black text-white transition hover:bg-primary dark:bg-[#C99444] dark:text-[#150E0A]"
+              >
+                <Store className="h-4 w-4" />
+                الدخول إلى السوق العام
+              </button>
+            </div>
+
+            {products.length > 0 ? (
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {products.slice(0, 8).map((product: Product, index: number) => (
+                  <button
+                    key={product.id || index}
+                    onClick={() => navigateToProduct(product.id)}
+                    className="group flex flex-col justify-between border-2 border-[#261910] bg-[#FAF6EE] p-3 text-right transition hover:-translate-y-1 dark:border-[#C99444]/50 dark:bg-[#16100C]"
+                  >
+                    <div>
+                      <div className="relative aspect-square overflow-hidden border border-[#261910]/30 dark:border-[#C99444]/40">
+                        <img
+                          src={getImage(product)}
+                          alt={product.title}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                        <span className="absolute right-2 top-2 bg-[#261910] px-2 py-0.5 text-[10px] font-black text-white dark:bg-[#C99444] dark:text-[#150E0A]">
+                          {product.categoryName || 'منتج تراثي'}
+                        </span>
+                      </div>
+                      <div className="pt-3">
+                        <div className="text-[10px] font-black text-[#9E5A24] dark:text-[#C99444]">
+                          {product.sellerName || (product as any).sellerBrandName || `صُنِع في ${governorate.name}`}
+                        </div>
+                        <h3 className="mt-1 line-clamp-2 text-base font-black group-hover:underline">
+                          {product.title || 'منتج من الصعيد'}
+                        </h3>
+                        <div className="mt-2 text-sm font-black text-primary">
+                          {typeof product.price === 'number' ? `${product.price.toLocaleString('ar-EG')} ج.م` : 'السعر عند الطلب'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-4 border-t border-dashed border-[#261910]/20 pt-2 text-xs font-black text-[#9E5A24] dark:border-white/10 dark:text-[#C99444]">
+                      معاينة المنتج والطلب ←
+                    </div>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 border border-dashed border-[#261910]/30 p-8 text-center dark:border-white/15">
+                <Package className="mx-auto mb-2 h-8 w-8 text-[#7A6048] dark:text-[#BCA892]" />
+                <p className="text-sm font-black">لا توجد معروضات متاحة للشراء المباشر من {governorate.name} حالياً</p>
+                <p className="mt-1 text-xs text-[#7A6048] dark:text-[#BCA892]">يمكنك تصفح المعروضات من باقي المحافظات في سوق الصعيد الكبير.</p>
+                <button
+                  onClick={() => setActivePage('market')}
+                  className="mt-4 inline-flex items-center gap-1.5 bg-[#261910] px-4 py-2 text-xs font-black text-white transition hover:bg-primary dark:bg-[#C99444] dark:text-[#150E0A]"
+                >
+                  <Store className="h-3.5 w-3.5" />
+                  استكشف جميع منتجات الصعيد
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* =======================================================
+            PAGE 06: FOOD (زاد البيوت والمطبخ الصعيدي)
         ======================================================= */}
         <section id="food" className="scroll-mt-20 pb-20">
           <BroadsheetHeader
-            pageNumber="صفحة (٥)"
+            pageNumber="صفحة (٦)"
             category="ملحق المائدة التراثية"
             title="طعم المكان.. وصفات من خزين البيوت"
             count={foods.length}
@@ -1002,11 +1204,11 @@ export const GovernorateDetailPage: React.FC = () => {
         </section>
 
         {/* =======================================================
-            PAGE 06: EVENTS (روزنامة المواسم)
+            PAGE 07: EVENTS (روزنامة المواسم)
         ======================================================= */}
         <section id="events" className="scroll-mt-20 pb-20">
           <BroadsheetHeader
-            pageNumber="صفحة (٦)"
+            pageNumber="صفحة (٧)"
             category="الروزنامة السنوية والموالد"
             title="المواسم اللي بتجمع الناس"
             count={events.length}
@@ -1044,64 +1246,6 @@ export const GovernorateDetailPage: React.FC = () => {
           )}
         </section>
 
-        {/* =======================================================
-            PAGE 07: MARKET (إعلانات وكالة الصعيد)
-        ======================================================= */}
-        <section id="market" className="scroll-mt-20 pb-20">
-          <div className="border-4 border-double border-[#261910] bg-[#EAE0CE] p-7 dark:border-[#C99444] dark:bg-[#221710] sm:p-10">
-            <div className="flex flex-col justify-between gap-6 border-b-2 border-[#261910] pb-6 dark:border-[#C99444] lg:flex-row lg:items-end">
-              <div>
-                <div className="text-xs font-black text-[#9E5A24] dark:text-[#C99444]">
-                  صفحة (٧) • وكالة وسوق الحرفيين بمحافظة {governorate.name}
-                </div>
-                <h2 className="mt-2 text-3xl font-black sm:text-5xl">خد حتة من الحكاية معاك</h2>
-                <p className="mt-2 max-w-xl text-sm font-bold leading-7 text-[#5C4532] dark:text-[#D5C5B0]">
-                  معروضات أصلية من شغل إيد الحرفيين في {governorate.name}، متاحة للشراء المباشر.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setActivePage('market')}
-                className="inline-flex w-fit items-center gap-2 bg-[#261910] px-7 py-4 text-xs font-black text-white transition hover:bg-primary dark:bg-[#C99444] dark:text-[#150E0A]"
-              >
-                <Store className="h-4 w-4" />
-                الدخول إلى السوق العام
-              </button>
-            </div>
-
-            {products.length > 0 && (
-              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {products.slice(0, 4).map((product: Product, index: number) => (
-                  <button
-                    key={product.id || index}
-                    onClick={() => navigateToProduct(product.id)}
-                    className="group border-2 border-[#261910] bg-[#FAF6EE] p-3 text-right transition hover:-translate-y-1 dark:border-[#C99444]/50 dark:bg-[#16100C]"
-                  >
-                    <div className="aspect-square overflow-hidden border border-[#261910]/30">
-                      <img
-                        src={getImage(product)}
-                        alt={product.title}
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="pt-3">
-                      <div className="text-[10px] font-black text-[#9E5A24] dark:text-[#C99444]">
-                        {product.categoryName || 'منتج تراثي'}
-                      </div>
-                      <h3 className="mt-1 line-clamp-1 text-sm font-black group-hover:underline">
-                        {product.title || 'منتج من الصعيد'}
-                      </h3>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* =======================================================
-            PAGE 08: VIDEOS
-        ======================================================= */}
         {/* =======================================================
             PAGE 08: VIDEOS (الشريط المصور والأرشيف السينمائي)
         ======================================================= */}

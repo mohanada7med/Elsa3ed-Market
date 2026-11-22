@@ -1632,19 +1632,6 @@ export const ProductDetailsView: React.FC = () => {
                       <span>تواصل داخل المنصة</span>
                     </button>
 
-                    <a
-                      href={getWhatsAppUrl(
-                        `السلام عليكم، أود التواصل بخصوص منتج "${product.title}" (كود: ${product.id}) من ورشة ${sellerName}`,
-                        sellerPhone
-                      )}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 px-4 text-xs font-bold text-emerald-800 dark:text-emerald-300 transition"
-                      title={`محادثة واتساب البائع: ${sellerPhone}`}
-                    >
-                      <MessageCircle size={16} className="text-[#25D366]" />
-                      <span>واتساب: {sellerPhone}</span>
-                    </a>
                   </div>
                 </>
               ) : isOwner ? (
@@ -1839,7 +1826,7 @@ export const ProductDetailsView: React.FC = () => {
                 "
               >
                 <MessageCircle size={16} />
-                <span>محادثة واتساب: {sellerPhone}</span>
+                <span>محادثة واتساب</span>
               </a>
 
               <button

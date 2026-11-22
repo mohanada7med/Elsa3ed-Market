@@ -851,6 +851,17 @@ export interface GovernorateDoc {
   sourceType?: 'official_gov' | 'unesco' | 'academic' | string;
   researchDate?: string;
   verificationStatus?: VerificationStatus;
+  places?: any[];
+  crafts?: any[];
+  foods?: any[];
+  stories?: any[];
+  people?: any[];
+  events?: any[];
+  seasons?: any[];
+  cities?: any[];
+  villages?: any[];
+  sellers?: any[];
+  products?: any[];
   createdAt: string;
   updatedAt: string;
 }
