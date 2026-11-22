@@ -22,7 +22,13 @@ import type { AuthenticatedRequest } from '../middleware/auth.ts';
 
 import { getDatabase, memoryDb } from '../db/mongodb.ts';
 import { storageService } from '../services/storage/storageProvider.ts';
-import { uploadLimiter, forgotPasswordLimiter, resetPasswordLimiter } from '../middleware/rateLimiter.ts';
+import {
+  uploadLimiter,
+  forgotPasswordLimiter,
+  resetPasswordLimiter,
+  authLimiter,
+  loginBruteForceLimiter
+} from '../middleware/rateLimiter.ts';
 import { setAuthCookie, clearAuthCookie, getAuthTokenFromRequest } from '../config/authCookie.ts';
 
 const router = express.Router();
@@ -33,7 +39,7 @@ function isValidEmail(email: string): boolean {
 }
 
 // POST /api/auth/register (Standard registration - Buyer or Seller)
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register', authLimiter, async (req: Request, res: Response) => {
   try {
     const { username, name, email, password, phone, role, governorate, workshopName, specialty, avatar } = req.body;
 
@@ -126,7 +132,7 @@ router.post('/register', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/register/seller (Dedicated Seller Registration endpoint)
-router.post('/register/seller', async (req: Request, res: Response) => {
+router.post('/register/seller', authLimiter, async (req: Request, res: Response) => {
   try {
     const { username, name, email, password, phone, governorate, workshopName, specialty, avatar } = req.body;
 
@@ -211,7 +217,7 @@ router.post('/register/seller', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', authLimiter, loginBruteForceLimiter, async (req: Request, res: Response) => {
   try {
     const { username, email, identifier, password } = req.body;
     const loginIdentifier = (username || identifier || email)?.trim();
@@ -248,7 +254,7 @@ router.post('/login', async (req: Request, res: Response) => {
 });
 
 // POST /api/auth/google (Unified Google Sign-In & Sign-Up via verified Firebase ID Token)
-router.post('/google', async (req: Request, res: Response) => {
+router.post('/google', authLimiter, async (req: Request, res: Response) => {
   try {
     const {
       idToken,

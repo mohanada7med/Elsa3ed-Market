@@ -25,19 +25,21 @@ export interface RateLimitOptions {
   max: number;
   message?: string;
   keyPrefix?: string;
+  keyGenerator?: (req: Request) => string;
 }
 
 export function createRateLimiter(options: RateLimitOptions) {
-  const { windowMs, max, message, keyPrefix = 'rl' } = options;
+  const { windowMs, max, message, keyPrefix = 'rl', keyGenerator } = options;
 
   return (req: Request, res: Response, next: NextFunction) => {
-    // If rate limiting is disabled via env
-    if (process.env.ENABLE_RATE_LIMITING === 'false') {
+    // If rate limiting is disabled via env (strictly only in non-production)
+    if (process.env.ENABLE_RATE_LIMITING === 'false' && process.env.NODE_ENV !== 'production') {
       return next();
     }
 
-    const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
-    const key = `${keyPrefix}:${ip}`;
+    const forwarded = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim();
+    const ip = forwarded || req.ip || req.socket.remoteAddress || '127.0.0.1';
+    const key = keyGenerator ? keyGenerator(req) : `${keyPrefix}:${ip}`;
     const now = Date.now();
 
     let record = rateLimitMap.get(key);
@@ -96,10 +98,23 @@ export const uploadLimiter = createRateLimiter({
 });
 
 export const authLimiter = createRateLimiter({
-  windowMs: 60 * 1000,
-  max: 25,
-  keyPrefix: 'auth',
-  message: 'محاولات دخول كتيرة ورا بعض، استنى دقيقة لحماية حسابك'
+  windowMs: 15 * 60 * 1000, // 15 minutes window
+  max: 20, // max 20 login/register attempts per IP per 15 min
+  keyPrefix: 'auth_ip',
+  message: 'محاولات دخول أو تسجيل متكررة من هذا الجهاز، لحماية أمان المنصة يرجى الانتظار بضع دقائق والمحاولة مجدداً.'
+});
+
+export const loginBruteForceLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes lockout
+  max: 5, // max 5 attempts per targeted identifier
+  keyPrefix: 'auth_acc',
+  keyGenerator: (req) => {
+    const rawId = (req.body?.username || req.body?.identifier || req.body?.email || '').toString().toLowerCase().trim();
+    const forwarded = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim();
+    const ip = forwarded || req.ip || req.socket.remoteAddress || '127.0.0.1';
+    return `auth_acc:${rawId || 'unknown'}:${ip}`;
+  },
+  message: 'تم تجاوز عدد محاولات الدخول المسموح بها لهذا الحساب. لحماية بياناتك تم إيقاف المحاولات مؤقتاً لمدة 15 دقيقة، أو يمكنك استعادة كلمة المرور.'
 });
 
 export const forgotPasswordLimiter = createRateLimiter({

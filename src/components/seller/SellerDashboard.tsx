@@ -12,6 +12,7 @@ import { CraftReelsModal } from '../public/CraftReelsModal.tsx';
 import { ChatView } from '../chat/ChatView.tsx';
 import { DeleteAccountModal } from '../common/DeleteAccountModal.tsx';
 import { SellerPromotionPanel } from './SellerPromotionPanel.tsx';
+import { ArtisanLiteDashboard } from './ArtisanLiteDashboard.tsx';
 import { formatArabicNumber, toArabicDigits, toWesternDigits } from '../../utils/arabicNumbers.ts';
 import {
   Store,
@@ -166,12 +167,16 @@ export const SellerDashboard: React.FC = () => {
   const [lastSellerRefreshAt, setLastSellerRefreshAt] = useState<Date | null>(null);
 
   // Multi-Layout Modes for Artisan Seller Dashboard
-  type SellerLayoutMode = 'sidebar' | 'compact-rail' | 'full-hub' | 'bento';
+  type SellerLayoutMode = 'lite' | 'sidebar' | 'compact-rail' | 'full-hub' | 'bento';
   const [layoutMode, setLayoutMode] = useState<SellerLayoutMode>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('wah_seller_layout_mode');
-      if (saved === 'sidebar' || saved === 'compact-rail') {
+      if (saved === 'lite' || saved === 'sidebar' || saved === 'compact-rail') {
         return saved as SellerLayoutMode;
+      }
+      // On mobile devices, default to the streamlined Artisan Lite mode for maximum ease of use
+      if (window.innerWidth < 768) {
+        return 'lite';
       }
     }
     return 'sidebar';
@@ -1645,8 +1650,18 @@ export const SellerDashboard: React.FC = () => {
                 id="seller-layout-switcher"
                 role="group"
                 aria-label="طريقة عرض لوحة تحكم الورشة"
-                className="grid w-full grid-cols-2 gap-1 rounded-xl bg-[#F3F0E9] p-1 dark:bg-black/20 sm:flex sm:w-auto sm:justify-start"
+                className="grid w-full grid-cols-3 gap-1 rounded-xl bg-[#F3F0E9] p-1 dark:bg-black/20 sm:flex sm:w-auto sm:justify-start"
               >
+                <button
+                  type="button"
+                  id="seller-layout-lite-btn"
+                  onClick={() => handleLayoutChange('lite')}
+                  aria-pressed={layoutMode === 'lite'}
+                  className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B47A35] sm:min-w-0 sm:flex-none sm:px-2.5 ${layoutMode === 'lite' ? 'bg-primary text-white shadow-sm dark:bg-amber-600' : 'text-[#817568] hover:text-[#704322] dark:text-white/50 dark:hover:text-white'}`}
+                  title="وضع الصانع المبسط (سريع للموبايل)"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300" /><span>مبسط ⚡</span>
+                </button>
                 <button
                   type="button"
                   id="seller-layout-sidebar-btn"
@@ -1674,6 +1689,19 @@ export const SellerDashboard: React.FC = () => {
       </header>
 
       {/* Main Workplace Layout */}
+      {layoutMode === 'lite' ? (
+        <ArtisanLiteDashboard
+          currentUser={currentUser}
+          orders={orders}
+          sellerProducts={sellerProducts}
+          categories={categories}
+          updateOrderStatus={updateOrderStatus}
+          addProduct={addProduct}
+          onSwitchToAdvanced={() => handleLayoutChange('sidebar')}
+          openChatWithBuyer={openChatWithBuyer}
+          addToast={addToast}
+        />
+      ) : (
       <div className={(layoutMode === 'sidebar' || layoutMode === 'compact-rail') ? "flex flex-col lg:flex-row gap-5 items-start" : "w-full space-y-6"}>
         {/* LAYOUT 1: SIDEBAR */}
         {layoutMode === 'sidebar' && (
@@ -3723,6 +3751,7 @@ export const SellerDashboard: React.FC = () => {
           )}
         </main>
       </div>
+      )}
 
       {/* Stock Adjustment Modal */}
       {isStockModalOpen && stockTargetProduct && (

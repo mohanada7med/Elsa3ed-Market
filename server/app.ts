@@ -40,6 +40,7 @@ export function createApp(): Express {
   const app = express();
 
   // 1. Global Security & Tracing Middlewares
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(securityHeadersMiddleware);
   app.use(requestIdMiddleware);
