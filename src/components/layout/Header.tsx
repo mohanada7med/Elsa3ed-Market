@@ -739,7 +739,8 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
         link.id !== 'products' &&
         link.id !== 'cart' &&
         link.id !== 'orders' &&
-        link.id !== 'buyer-account'
+        link.id !== 'buyer-account' &&
+        link.id !== 'intro'
     );
   }, [roleNavLinks]);
   const mobileNavCategories = useMemo(() => {
