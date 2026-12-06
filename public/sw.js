@@ -1,44 +1,19 @@
 /**
  * WAH | وه — High-Performance Image Caching Service Worker
  * 
- * Strategy: Cache-First for ALL images (Logos, Mascots, Patterns, Cloudinary, Unsplash).
- * Once an image is downloaded once, it is cached persistently in the browser's Cache Storage
- * and served instantly with 0ms network latency on subsequent visits.
+ * Strategy: Cache-First for images with a bounded cache to protect device storage.
  */
 
-const IMAGE_CACHE_NAME = 'wah-images-cache-v2';
+const IMAGE_CACHE_NAME = 'wah-images-cache-v3';
+const MAX_CACHED_IMAGES = 120;
 
 // Critical core assets to pre-cache immediately on service worker installation
 const CORE_PRECACHE_IMAGES = [
   '/mascot/logo.png',
   '/mascot/welcoming.png',
-  '/mascot/success.png',
-  '/mascot/wrong.png',
-  '/mascot/warning.png',
-  '/mascot/info.png',
-  '/mascot/success.webp',
-  '/mascot/wrong.webp',
-  '/mascot/warning.webp',
-  '/mascot/info.webp',
-  '/mascot/doors.png',
-  '/mascot/char.png',
-  '/mascot/pro.png',
-  '/mascot/reels.png',
-  '/mascot/saaed.png',
-  '/mascot/athar.png',
-  '/mascot/foods.png',
-  '/mascot/events.png',
-  '/mascot/fan.png',
-  '/mascot/fav.png',
-  '/mascot/favbrock.png',
-  '/mascot/make.png',
-  '/mascot/quiz.png',
   '/mascot/empty-cart.png',
   '/mascot/empty-search.png',
   '/pattern/pat1.svg',
-  '/pattern/pat2.png',
-  '/pattern/pat3.png',
-  'https://res.cloudinary.com/kuana1nl/image/upload/v1790728559/looooooooogo.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -118,34 +93,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First Strategy for Images
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
+    caches.open(IMAGE_CACHE_NAME).then(async (cache) => {
+      const cachedResponse = await cache.match(request);
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      // If not in cache, fetch from network and store in cache
-      return fetch(request)
-        .then((networkResponse) => {
-          // Verify response is valid (allow status 200 or opaque status 0 from cross-origin CDNs)
-          if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
-            const responseToCache = networkResponse.clone();
-            caches.open(IMAGE_CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache).catch(() => {});
-            });
+      try {
+        const networkResponse = await fetch(request);
+        if (networkResponse && (networkResponse.status === 200 || networkResponse.type === 'opaque')) {
+          try {
+            await cache.put(request, networkResponse.clone());
+            const cachedRequests = await cache.keys();
+            const excessCount = cachedRequests.length - MAX_CACHED_IMAGES;
+            if (excessCount > 0) {
+              await Promise.all(cachedRequests.slice(0, excessCount).map((cachedRequest) => cache.delete(cachedRequest)));
+            }
+          } catch (cacheError) {
+            console.warn('[WAH SW] Could not store image in bounded cache:', cacheError);
           }
-          return networkResponse;
-        })
-        .catch((fetchError) => {
-          // If offline and request is an image, attempt fallback to core logo if available
-          if (request.url.includes('/mascot/')) {
-            return caches.match('/mascot/logo.png').then((fallback) => {
-              return fallback || Promise.reject(fetchError);
-            });
-          }
-          return Promise.reject(fetchError);
-        });
+        }
+        return networkResponse;
+      } catch (fetchError) {
+        if (request.url.includes('/mascot/')) {
+          const fallback = await cache.match('/mascot/logo.png');
+          if (fallback) return fallback;
+        }
+        throw fetchError;
+      }
     })
   );
 });

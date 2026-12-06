@@ -1,6 +1,6 @@
 import express from 'express';
 import type { Request, Response } from 'express';
-import { getPublicProducts, getProductById, getProductOfWeek } from '../services/productService.ts';
+import { getPublicProductsPage, getProductById, getProductOfWeek } from '../services/productService.ts';
 import { getProductReviews, createProductReview } from '../services/reviewService.ts';
 import { requireBuyer } from '../middleware/auth.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
@@ -26,21 +26,30 @@ router.get('/weekly', async (_req: Request, res: Response) => {
 router.get('/', async (req: Request, res: Response) => {
   try {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
-    const { categoryId, governorate, minPrice, maxPrice, search, sortBy } = req.query;
+    const { categoryId, governorate, minPrice, maxPrice, search, sortBy, handmadeOnly, page, limit } = req.query;
 
-    const products = await getPublicProducts({
+    const result = await getPublicProductsPage({
       categoryId: categoryId as string,
       governorate: governorate as string,
       minPrice: minPrice ? Number(minPrice) : undefined,
       maxPrice: maxPrice ? Number(maxPrice) : undefined,
       search: search as string,
-      sortBy: sortBy as string
+      sortBy: sortBy as string,
+      handmadeOnly: handmadeOnly === 'true',
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined
     });
 
     res.json({
       success: true,
-      count: products.length,
-      data: products
+      count: result.products.length,
+      pagination: {
+        total: result.total,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages
+      },
+      data: result.products
     });
   } catch (error) {
     console.error('Error fetching public products:', error);

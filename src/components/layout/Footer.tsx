@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { PAGE_ROUTES, useApp } from '../../context/AppContext';
 import type { ActivePage } from '../../types';
 import {
@@ -9,10 +9,8 @@ import {
   Mail,
   Film,
   ArrowUp,
-  Send,
   CreditCard,
   Wallet,
-  CheckCircle2,
   ArrowLeft,
   Store,
   Compass,
@@ -83,9 +81,6 @@ export const Footer: React.FC = () => {
     );
   };
 
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
@@ -110,17 +105,6 @@ export const Footer: React.FC = () => {
 
     event.preventDefault();
     setActivePage(page as ActivePage);
-  };
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newsletterEmail.trim()) {
-      setSubscribed(true);
-      setTimeout(() => {
-        setSubscribed(false);
-      }, 4000);
-      setNewsletterEmail('');
-    }
   };
 
   const appPortals = [
@@ -347,42 +331,16 @@ export const Footer: React.FC = () => {
                 جوابات وحكاوي الجنوب
               </h4>
               <p className="text-xs text-white/70">
-                اشترك في نشرتنا عشان توصلك حكايات الصنعة وأسرار الأنوال والأفران أول بأول.
+                النشرة البريدية قيد التجهيز. لحد ما توصل، اكتشف حكايات الصنعة ومواسم الصعيد.
               </p>
-
-              <form onSubmit={handleSubscribe} className="relative">
-                <input
-                  type="email"
-                  required
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="اكتب إيميلك هنا..."
-                  className="
-                    w-full h-12 pr-4 pl-12 rounded-xl
-                    bg-white/[0.05] border border-white/15
-                    text-xs text-white placeholder:text-white/40
-                    focus:outline-none focus:border-primary transition-colors
-                  "
-                />
-                <button
-                  type="submit"
-                  aria-label="الاشتراك في النشرة"
-                  className="
-                    absolute left-1.5 top-1.5 w-9 h-9
-                    rounded-lg bg-primary text-white hover:bg-[#C99444]
-                    flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md font-bold active:scale-95
-                  "
-                >
-                  <Send className="w-4 h-4" />
-                </button>
-              </form>
-
-              {subscribed && (
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>اشتركت معانا خلاص ونورتنا!</span>
-                </div>
-              )}
+              <a
+                href="/events"
+                onClick={(event) => handlePageLinkClick(event, 'events')}
+                className="inline-flex min-h-10 items-center gap-2 text-xs font-bold text-primary dark:text-primary-hover hover:text-[#E2B96E]"
+              >
+                شوف الفعاليات والحكايات
+                <ArrowLeft className="h-3.5 w-3.5" />
+              </a>
             </div>
 
           </div>
@@ -489,31 +447,16 @@ export const Footer: React.FC = () => {
             </summary>
             <div className="space-y-2 border-t border-white/10 px-3 py-3">
               <p className="text-[10px] leading-5 text-white/60">
-                توصلك حكايات الصنعة وأسرار الجنوب أول بأول.
+                النشرة البريدية قيد التجهيز. اكتشف دلوقتي حكايات ومواسم الصعيد.
               </p>
-              <form onSubmit={handleSubscribe} className="relative">
-                <input
-                  type="email"
-                  required
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  placeholder="اكتب إيميلك هنا..."
-                  className="h-10 w-full rounded-lg border border-white/15 bg-white/[0.05] py-2 pr-3 pl-11 text-xs text-white placeholder:text-white/40 focus:border-primary focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  aria-label="الاشتراك في النشرة"
-                  className="absolute left-1 top-1 flex h-8 w-8 items-center justify-center rounded-md bg-primary text-white transition-colors hover:bg-[#C99444]"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                </button>
-              </form>
-              {subscribed && (
-                <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                  <span>اشتركت معانا خلاص ونورتنا!</span>
-                </div>
-              )}
+              <a
+                href="/events"
+                onClick={(event) => handlePageLinkClick(event, 'events')}
+                className="inline-flex min-h-9 items-center gap-2 text-[10px] font-bold text-primary dark:text-primary-hover"
+              >
+                اكتشف الفعاليات
+                <ArrowLeft className="h-3 w-3" />
+              </a>
             </div>
           </details>
         </div>

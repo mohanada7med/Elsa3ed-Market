@@ -653,6 +653,7 @@ const QuickView: React.FC<{
 
 interface ProductGridProps {
   customProducts?: ProductLike[];
+  totalCount?: number;
   limit?: number;
   compactCards?: boolean;
   mobileLimit?: number;
@@ -660,6 +661,7 @@ interface ProductGridProps {
 
 export const ProductGrid: React.FC<ProductGridProps> = ({
   customProducts,
+  totalCount,
   limit,
   compactCards = false,
   mobileLimit,
@@ -676,6 +678,13 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
     setSelectedProductId,
     setActivePage,
   } = useApp();
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    (selectedGovernorateFilter !== 'all') ||
+    (selectedCategoryFilter !== 'all') ||
+    selectedHandmadeOnly ||
+    selectedPriceMin !== null ||
+    selectedPriceMax !== null;
 
   const [selectedProduct, setSelectedProduct] = useState<ProductLike | null>(null);
 
@@ -781,7 +790,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
 
   /* ---------- empty: no products at all ---------- */
 
-  if (!sourceProducts || sourceProducts.length === 0) {
+  if (!sourceProducts || (sourceProducts.length === 0 && !hasActiveFilters)) {
     return (
       <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[2rem] border border-dashed border-black/10 px-6 text-center dark:border-white/10">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary dark:text-primary-hover dark:bg-[#C99444]/10 dark:text-primary dark:text-primary-hover">
@@ -818,7 +827,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   return (
     <>
       <p className="mb-6 text-sm font-bold text-[#8C6F53] dark:text-[#D6C6B1]">
-        <span className="text-xl font-black wah-num text-espresso dark:text-cream">{formatArabicNumber(visibleProducts.length)}</span> قطعة متاحة
+        <span className="text-xl font-black wah-num text-espresso dark:text-cream">{formatArabicNumber(totalCount ?? visibleProducts.length)}</span> قطعة متاحة
       </p>
 
       <div

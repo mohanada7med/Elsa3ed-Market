@@ -125,28 +125,23 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `(function () {
               var root = document.documentElement;
-              var startedAt = Date.now();
-              root.dataset.wahLoaderStartedAt = String(startedAt);
               var completed = false;
-              var readyTimer = null;
               var fallbackTimer = null;
 
               function exitLoader() {
                 if (completed) return;
                 completed = true;
-                if (readyTimer !== null) window.clearTimeout(readyTimer);
                 if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
                 window.removeEventListener('wah:app-ready', onAppReady);
                 root.classList.add('app-ready');
               }
 
               function onAppReady() {
-                var remaining = Math.max(0, 4000 - (Date.now() - startedAt));
-                readyTimer = window.setTimeout(exitLoader, remaining);
+                exitLoader();
               }
 
               window.addEventListener('wah:app-ready', onAppReady, { once: true });
-              fallbackTimer = window.setTimeout(exitLoader, 12000);
+              fallbackTimer = window.setTimeout(exitLoader, 8000);
             })();`,
           }}
         />

@@ -196,7 +196,7 @@ export const PAGE_ROUTES: Record<ActivePage, string> = {
   terms: '/terms',
 };
 
-export function getInitialNavigationState(): {
+export function getInitialNavigationState(initialUrl?: string): {
   page: ActivePage;
   productId: string | null;
   categoryId: string | null;
@@ -211,13 +211,30 @@ export function getInitialNavigationState(): {
   foodSlug?: string | null;
   eventSlug?: string | null;
 } {
-  if (typeof window === 'undefined') {
+  if (!initialUrl && typeof window === 'undefined') {
     return { page: 'home', productId: null, categoryId: null, sellerId: null, orderId: null, searchQuery: '' };
   }
 
-  const rawPath = window.location.pathname.replace(/\/+$/, '') || '/';
-  const search = window.location.search;
-  const hash = window.location.hash;
+  const url = initialUrl
+    ? new URL(initialUrl, 'https://wah.invalid')
+    : new URL(window.location.href);
+  const rawPath = url.pathname.replace(/\/+$/, '') || '/';
+  const search = url.search;
+  const hash = url.hash;
+  const readStoredValue = (key: string): string | null => {
+    try {
+      return typeof window === 'undefined' ? null : window.sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  };
+  const saveStoredValue = (key: string, value: string): void => {
+    try {
+      if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value);
+    } catch {
+      // Session storage is optional; the route itself remains usable.
+    }
+  };
 
   const params = new URLSearchParams(search);
   if (hash && hash.includes('?')) {
@@ -247,7 +264,7 @@ export function getInitialNavigationState(): {
 
   const reelId = params.get('reel') || params.get('reelId');
   if (reelId) {
-    try { sessionStorage.setItem('wah_selected_reel_id', reelId); } catch { }
+    saveStoredValue('wah_selected_reel_id', reelId);
     return { page: 'reels', productId: null, categoryId: null, sellerId: null, orderId: null, searchQuery: queryTerm };
   }
 
@@ -398,29 +415,29 @@ export function getInitialNavigationState(): {
   if (rawPath === '/reels' || rawPath.startsWith('/reels/')) {
     const rId = rawPath.startsWith('/reels/') ? decodeURIComponent(rawPath.split('/')[2] || '') : null;
     if (rId) {
-      try { sessionStorage.setItem('wah_selected_reel_id', rId); } catch { }
+      saveStoredValue('wah_selected_reel_id', rId);
     }
     return { page: 'reels', productId: null, categoryId: null, sellerId: null, orderId: null, searchQuery: queryTerm };
   }
 
   // Explicit mappings
   if (rawPath === '/' || rawPath === '') {
-    const saved = sessionStorage.getItem('elsa3ed_active_page') as ActivePage;
+    const saved = initialUrl ? null : readStoredValue('elsa3ed_active_page') as ActivePage | null;
     if (saved && PAGE_ROUTES[saved] && saved !== 'home') {
       return {
         page: saved,
-        productId: sanitizeStoredSlug(sessionStorage.getItem('elsa3ed_selected_product_id')),
-        categoryId: sanitizeStoredSlug(sessionStorage.getItem('elsa3ed_selected_category_id')),
-        sellerId: sanitizeStoredSlug(sessionStorage.getItem('elsa3ed_selected_seller_id')),
-        orderId: sanitizeStoredSlug(sessionStorage.getItem('elsa3ed_selected_order_id')),
+        productId: sanitizeStoredSlug(readStoredValue('elsa3ed_selected_product_id')),
+        categoryId: sanitizeStoredSlug(readStoredValue('elsa3ed_selected_category_id')),
+        sellerId: sanitizeStoredSlug(readStoredValue('elsa3ed_selected_seller_id')),
+        orderId: sanitizeStoredSlug(readStoredValue('elsa3ed_selected_order_id')),
         searchQuery: queryTerm,
-        governorateSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_governorate_slug')),
-        placeSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_place_slug')),
-        craftSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_craft_slug')),
-        storySlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_story_slug')),
-        personSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_person_slug')),
-        foodSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_food_slug')),
-        eventSlug: sanitizeStoredSlug(sessionStorage.getItem('wah_selected_event_slug')),
+        governorateSlug: sanitizeStoredSlug(readStoredValue('wah_selected_governorate_slug')),
+        placeSlug: sanitizeStoredSlug(readStoredValue('wah_selected_place_slug')),
+        craftSlug: sanitizeStoredSlug(readStoredValue('wah_selected_craft_slug')),
+        storySlug: sanitizeStoredSlug(readStoredValue('wah_selected_story_slug')),
+        personSlug: sanitizeStoredSlug(readStoredValue('wah_selected_person_slug')),
+        foodSlug: sanitizeStoredSlug(readStoredValue('wah_selected_food_slug')),
+        eventSlug: sanitizeStoredSlug(readStoredValue('wah_selected_event_slug')),
       };
     }
     return { page: 'home', productId: null, categoryId: null, sellerId: null, orderId: null, searchQuery: queryTerm };
@@ -448,22 +465,22 @@ export function getInitialNavigationState(): {
     }
   }
 
-  const saved = sessionStorage.getItem('elsa3ed_active_page') as ActivePage;
+  const saved = initialUrl ? null : readStoredValue('elsa3ed_active_page') as ActivePage | null;
   if (saved && PAGE_ROUTES[saved]) {
     return {
       page: saved,
-      productId: sessionStorage.getItem('elsa3ed_selected_product_id'),
-      categoryId: sessionStorage.getItem('elsa3ed_selected_category_id'),
-      sellerId: sessionStorage.getItem('elsa3ed_selected_seller_id'),
-      orderId: sessionStorage.getItem('elsa3ed_selected_order_id'),
+      productId: readStoredValue('elsa3ed_selected_product_id'),
+      categoryId: readStoredValue('elsa3ed_selected_category_id'),
+      sellerId: readStoredValue('elsa3ed_selected_seller_id'),
+      orderId: readStoredValue('elsa3ed_selected_order_id'),
       searchQuery: queryTerm,
-      governorateSlug: sessionStorage.getItem('wah_selected_governorate_slug'),
-      placeSlug: sessionStorage.getItem('wah_selected_place_slug'),
-      craftSlug: sessionStorage.getItem('wah_selected_craft_slug'),
-      storySlug: sessionStorage.getItem('wah_selected_story_slug'),
-      personSlug: sessionStorage.getItem('wah_selected_person_slug'),
-      foodSlug: sessionStorage.getItem('wah_selected_food_slug'),
-      eventSlug: sessionStorage.getItem('wah_selected_event_slug'),
+      governorateSlug: readStoredValue('wah_selected_governorate_slug'),
+      placeSlug: readStoredValue('wah_selected_place_slug'),
+      craftSlug: readStoredValue('wah_selected_craft_slug'),
+      storySlug: readStoredValue('wah_selected_story_slug'),
+      personSlug: readStoredValue('wah_selected_person_slug'),
+      foodSlug: readStoredValue('wah_selected_food_slug'),
+      eventSlug: readStoredValue('wah_selected_event_slug'),
     };
   }
 

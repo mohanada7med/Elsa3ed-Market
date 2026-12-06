@@ -85,6 +85,20 @@ export interface ApiResponse<T> {
   code?: string;
   message?: string;
   count?: number;
+  pagination?: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
+export interface PaginatedProductResponse {
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 function getAuthHeaders(user?: { id?: string; role?: string; sellerId?: string }, extraHeaders?: Record<string, string>): HeadersInit {
@@ -1020,6 +1034,47 @@ export const api = {
       { cache: 'no-store' }
     );
     return json.data || [];
+  },
+
+  async getPublicProductsPage(filters: {
+    categoryId?: string;
+    governorate?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    search?: string;
+    sortBy?: string;
+    handmadeOnly?: boolean;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedProductResponse> {
+    const params = new URLSearchParams({
+      page: String(filters.page),
+      limit: String(filters.limit)
+    });
+    if (filters.categoryId && filters.categoryId !== 'all') params.set('categoryId', filters.categoryId);
+    if (filters.governorate && filters.governorate !== 'all') params.set('governorate', filters.governorate);
+    if (filters.minPrice !== undefined) params.set('minPrice', String(filters.minPrice));
+    if (filters.maxPrice !== undefined) params.set('maxPrice', String(filters.maxPrice));
+    if (filters.search) params.set('search', filters.search);
+    if (filters.sortBy) params.set('sortBy', filters.sortBy);
+    if (filters.handmadeOnly) params.set('handmadeOnly', 'true');
+
+    const json: ApiResponse<Product[]> = await dedupedFetch(
+      `${API_BASE}/products?${params.toString()}`,
+      { cache: 'no-store' }
+    );
+    if (!json.success || !json.data) {
+      throw new Error(json.error || 'تعذر تحميل المنتجات');
+    }
+
+    const pagination = json.pagination;
+    return {
+      products: json.data,
+      total: pagination?.total ?? json.count ?? json.data.length,
+      page: pagination?.page ?? filters.page,
+      limit: pagination?.limit ?? filters.limit,
+      totalPages: pagination?.totalPages ?? Math.ceil(json.data.length / filters.limit)
+    };
   },
 
 

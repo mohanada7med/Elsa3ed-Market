@@ -14,6 +14,7 @@ export interface PublicProductFilters {
   maxPrice?: number;
   search?: string;
   sortBy?: string;
+  handmadeOnly?: boolean;
   page?: number;
   limit?: number;
 }
@@ -27,9 +28,9 @@ export interface PaginatedProducts {
 }
 
 /**
- * Public catalog query: Returns ONLY approved products with caching and pagination.
+ * Public catalog query: Returns ONLY approved products with pagination.
  */
-export async function getPublicProducts(filters?: PublicProductFilters): Promise<ProductDocument[]> {
+export async function getPublicProductsPage(filters?: PublicProductFilters): Promise<PaginatedProducts> {
   const page = Math.max(1, Number(filters?.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(filters?.limit) || 50));
 
@@ -45,6 +46,9 @@ export async function getPublicProducts(filters?: PublicProductFilters): Promise
       }
       if (filters?.governorate && filters.governorate !== 'all') {
         query.sellerGovernorate = filters.governorate;
+      }
+      if (filters?.handmadeOnly) {
+        query.isHandmade = true;
       }
       if (filters?.minPrice !== undefined) {
         query.price = { ...(query.price || {}), $gte: Number(filters.minPrice) };
@@ -72,9 +76,18 @@ export async function getPublicProducts(filters?: PublicProductFilters): Promise
         cursor = cursor.sort({ createdAt: -1 });
       }
 
-      products = (await cursor.limit(limit).toArray()) as unknown as ProductDocument[];
+      const [total, pageProducts] = await Promise.all([
+        db.collection('products').countDocuments(query),
+        cursor.skip((page - 1) * limit).limit(limit).toArray()
+      ]);
 
-      return products;
+      return {
+        products: pageProducts as unknown as ProductDocument[],
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit)
+      };
     } catch (e) {
       console.error('[ProductService] MongoDB query error:', e);
     }
@@ -88,6 +101,9 @@ export async function getPublicProducts(filters?: PublicProductFilters): Promise
   }
   if (filters?.governorate && filters.governorate !== 'all') {
     products = products.filter((p) => p.sellerGovernorate === filters.governorate);
+  }
+  if (filters?.handmadeOnly) {
+    products = products.filter((p) => p.isHandmade === true);
   }
   if (filters?.minPrice !== undefined) {
     products = products.filter((p) => p.price >= Number(filters.minPrice));
@@ -116,7 +132,20 @@ export async function getPublicProducts(filters?: PublicProductFilters): Promise
     products.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  return products;
+  const total = products.length;
+  const start = (page - 1) * limit;
+  return {
+    products: products.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit)
+  };
+}
+
+export async function getPublicProducts(filters?: PublicProductFilters): Promise<ProductDocument[]> {
+  const result = await getPublicProductsPage(filters);
+  return result.products;
 }
 
 /**

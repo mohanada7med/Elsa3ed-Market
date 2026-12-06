@@ -1,7 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ProductFilters } from '../products/ProductFilters';
 import { ProductGrid } from '../products/ProductGrid';
+import { api } from '../../services/api';
+import type { Product } from '../../types';
+import { formatArabicNumber } from '../../utils/arabicNumbers';
 
 import {
   ArrowLeft,
@@ -13,6 +16,7 @@ import {
   X,
   MoveUpLeft,
   Gem,
+  Loader2,
   ScrollText,
 } from 'lucide-react';
 import FloatingDock from '../common/FloatingDock';
@@ -30,13 +34,91 @@ export const ProductsPage: React.FC = () => {
     setActivePage,
     searchQuery,
     setSearchQuery,
-    products,
+    selectedCategoryFilter,
+    selectedGovernorateFilter,
+    selectedHandmadeOnly,
+    selectedPriceMin,
+    selectedPriceMax,
+    selectedSort,
     categories,
   } = useApp();
 
-  const approvedCount = products.filter(
-    (p) => p.approvalStatus === 'approved'
-  ).length;
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogTotalPages, setCatalogTotalPages] = useState(0);
+  const [isCatalogLoading, setIsCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
+  const [retryCatalogRequest, setRetryCatalogRequest] = useState(0);
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setCatalogPage(1);
+  }, [
+    debouncedSearch,
+    selectedCategoryFilter,
+    selectedGovernorateFilter,
+    selectedHandmadeOnly,
+    selectedPriceMin,
+    selectedPriceMax,
+    selectedSort,
+  ]);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsCatalogLoading(true);
+    setCatalogError('');
+
+    api.getPublicProductsPage({
+      categoryId: selectedCategoryFilter,
+      governorate: selectedGovernorateFilter,
+      minPrice: selectedPriceMin ?? undefined,
+      maxPrice: selectedPriceMax ?? undefined,
+      search: debouncedSearch,
+      handmadeOnly: selectedHandmadeOnly,
+      sortBy: selectedSort === 'price-asc'
+        ? 'price-low'
+        : selectedSort === 'price-desc'
+          ? 'price-high'
+          : selectedSort,
+      page: catalogPage,
+      limit: 24,
+    }).then((result) => {
+      if (!isCurrent) return;
+      setCatalogProducts(result.products);
+      setCatalogTotal(result.total);
+      setCatalogTotalPages(result.totalPages);
+    }).catch((error: unknown) => {
+      if (!isCurrent) return;
+      setCatalogProducts([]);
+      setCatalogTotal(0);
+      setCatalogTotalPages(0);
+      setCatalogError(error instanceof Error ? error.message : 'تعذر تحميل المنتجات');
+    }).finally(() => {
+      if (isCurrent) setIsCatalogLoading(false);
+    });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [
+    catalogPage,
+    debouncedSearch,
+    retryCatalogRequest,
+    selectedCategoryFilter,
+    selectedGovernorateFilter,
+    selectedHandmadeOnly,
+    selectedPriceMin,
+    selectedPriceMax,
+    selectedSort,
+  ]);
+
+  const approvedCount = catalogTotal;
 
   return (
     <>
@@ -57,7 +139,7 @@ export const ProductsPage: React.FC = () => {
       "
     >
       
-      <FloatingDock count={products.length} label="منتج يدوي" />
+      <FloatingDock count={catalogTotal} label="منتج يدوي" />
 
       {/* =====================================================
           DECORATIVE BACKGROUND
@@ -737,7 +819,52 @@ export const ProductsPage: React.FC = () => {
           </div>
         </div>
 
-        <ProductGrid />
+        <div id="catalog-results">
+          {catalogError ? (
+            <div role="alert" className="rounded-2xl border border-red-500/20 bg-red-500/5 p-6 text-center">
+              <p className="font-bold text-red-700 dark:text-red-300">{catalogError}</p>
+              <button
+                type="button"
+                onClick={() => setRetryCatalogRequest((attempt) => attempt + 1)}
+                className="mt-4 rounded-xl bg-espresso px-5 py-3 text-sm font-bold text-white dark:bg-primary"
+              >
+                حاول تاني
+              </button>
+            </div>
+          ) : isCatalogLoading ? (
+            <div role="status" className="flex items-center justify-center gap-3 py-16 text-sm font-bold text-espresso/70 dark:text-cream/70">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              بنحمّل المنتجات...
+            </div>
+          ) : (
+            <>
+              <ProductGrid customProducts={catalogProducts} totalCount={catalogTotal} />
+              {catalogTotalPages > 1 && (
+                <nav aria-label="صفحات المنتجات" className="mt-10 flex items-center justify-center gap-4">
+                  <button
+                    type="button"
+                    disabled={catalogPage <= 1}
+                    onClick={() => setCatalogPage((page) => page - 1)}
+                    className="rounded-xl border border-espresso/15 px-4 py-2 text-sm font-bold transition hover:bg-espresso/5 disabled:cursor-not-allowed disabled:opacity-40 dark:border-cream/15 dark:hover:bg-white/5"
+                  >
+                    السابق
+                  </button>
+                  <span className="text-sm font-bold" aria-live="polite">
+                    صفحة {formatArabicNumber(catalogPage)} من {formatArabicNumber(catalogTotalPages)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={catalogPage >= catalogTotalPages}
+                    onClick={() => setCatalogPage((page) => page + 1)}
+                    className="rounded-xl border border-espresso/15 px-4 py-2 text-sm font-bold transition hover:bg-espresso/5 disabled:cursor-not-allowed disabled:opacity-40 dark:border-cream/15 dark:hover:bg-white/5"
+                  >
+                    التالي
+                  </button>
+                </nav>
+              )}
+            </>
+          )}
+        </div>
       </section>
 
       <div className="h-20 sm:h-12" />

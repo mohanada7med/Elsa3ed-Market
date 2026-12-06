@@ -45,12 +45,29 @@ export function createApp(): Express {
   app.use(securityHeadersMiddleware);
   app.use(requestIdMiddleware);
 
-  // 2. CORS Handling for Vercel, localhost & custom origins with credentials
+  // 2. CORS is restricted to same-origin requests and configured trusted origins.
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (origin) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
+      let normalizedOrigin: string;
+      let requestOrigin: string;
+      try {
+        normalizedOrigin = new URL(origin).origin;
+        requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
+      } catch {
+        return res.status(400).json({ success: false, error: 'Invalid request origin' });
+      }
+
+      const isAllowedOrigin =
+        normalizedOrigin === requestOrigin ||
+        env.CORS_ALLOWED_ORIGINS.includes(normalizedOrigin);
+      if (!isAllowedOrigin) {
+        return res.status(403).json({ success: false, error: 'Origin is not allowed' });
+      }
+
+      res.setHeader('Access-Control-Allow-Origin', normalizedOrigin);
       res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-user-id,x-user-role,x-request-id');

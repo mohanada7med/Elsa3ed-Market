@@ -868,9 +868,9 @@ const MainContent: React.FC = () => {
   );
 };
 
-export function App() {
+export function App({ initialUrl }: { initialUrl?: string }) {
   return (
-    <AppProvider>
+    <AppProvider initialUrl={initialUrl}>
       <ArabicNumeralsGuard />
       <InitialLoaderReadySignal />
       <ErrorBoundary>

@@ -31,6 +31,11 @@ export const HomePage: React.FC = () => {
         <ProductOfWeekSection />
         <PaidPromotionSection position="after-product-of-week" />
 
+        <HeritageSectionDivider variant="wave" label="سوق ومنتجات وه" />
+        <PaidPromotionSection position="before-market" />
+        <HomeMarketSection />
+        <PaidPromotionSection position="after-market" />
+
         {/* فاصل تراثي - شكل الجوهرة الماسية */}
         <HeritageSectionDivider variant="diamond" label="أبواب الصعيد ومحافظاته" />
 
@@ -44,12 +49,6 @@ export const HomePage: React.FC = () => {
         {/* 3. Craft Reels (وه بيحكي) */}
         <CraftReelsSection />
         <PaidPromotionSection position="after-reels" />
-
-        {/* فاصل تراثي - الشكل الموجي */}
-        <HeritageSectionDivider variant="wave" label="سوق ومنتجات وه" />
-        <PaidPromotionSection position="before-market" />
-        <HomeMarketSection />
-        <PaidPromotionSection position="after-market" />
 
         {/* فاصل تراثي - شكل النقاط المتتالية */}
         <HeritageSectionDivider variant="dots" label="اختبار الصعيد" />

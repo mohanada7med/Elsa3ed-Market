@@ -27,6 +27,7 @@ import { notificationService, AppNotification, normalizeNotification } from '../
 import { browserNotificationService, BrowserNotificationSettings } from '../services/browserNotificationService.ts';
 import { resolveNotificationNavigation } from '../utils/notificationRouter.ts';
 import { getEffectiveUnitPrice } from '../utils/wholesalePricing.ts';
+import { useAppNavigationState } from './useAppNavigationState';
 
 export type {
   ToastNotification,
@@ -47,9 +48,7 @@ export {
 import {
   DEFAULT_USER_AVATAR,
   GUEST_USER,
-  PAGE_ROUTES,
   normalizeOrder,
-  getInitialNavigationState,
 } from './slices/navigationConstants';
 import type {
   ToastNotification,
@@ -346,122 +345,38 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | null>(null);
 
-export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Navigation initialized from browser URL and session storage
-  const initialNav = useMemo(() => getInitialNavigationState(), []);
-  const [activePage, setActivePageState] = useState<ActivePage>(initialNav.page);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(initialNav.productId);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(initialNav.categoryId);
-  const [selectedSellerId, setSelectedSellerId] = useState<string | null>(initialNav.sellerId);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(initialNav.orderId);
-
-  // WAH Cultural Ecosystem Selected Slugs
-  const [selectedGovernorateSlug, setSelectedGovernorateSlug] = useState<string | null>(initialNav.governorateSlug || null);
-  const [selectedPlaceSlug, setSelectedPlaceSlug] = useState<string | null>(initialNav.placeSlug || null);
-  const [selectedCraftSlug, setSelectedCraftSlug] = useState<string | null>(initialNav.craftSlug || null);
-  const [selectedStorySlug, setSelectedStorySlug] = useState<string | null>(initialNav.storySlug || null);
-  const [selectedPersonSlug, setSelectedPersonSlug] = useState<string | null>(initialNav.personSlug || null);
-  const [selectedFoodSlug, setSelectedFoodSlug] = useState<string | null>(initialNav.foodSlug || null);
-  const [selectedEventSlug, setSelectedEventSlug] = useState<string | null>(initialNav.eventSlug || null);
-
-  // Sync activePage with browser URL and history
-  const setActivePage = useCallback((pageOrUpdater: ActivePage | ((prev: ActivePage) => ActivePage)) => {
-    setActivePageState((prev) => {
-      const nextPage = typeof pageOrUpdater === 'function' ? pageOrUpdater(prev) : pageOrUpdater;
-      if (typeof nextPage === 'string') {
-        const cleaned = (nextPage as string).replace(/^\/+/, '').replace(/\/+$/, '');
-        if (cleaned === 'notifications' || cleaned === 'notification') return 'notifications';
-        if (cleaned === 'orders' || cleaned === 'order') return 'orders';
-        if (cleaned === 'products' || cleaned === 'market') return 'products';
-        if (PAGE_ROUTES[cleaned as ActivePage]) {
-          return cleaned as ActivePage;
-        }
-      }
-      return nextPage;
-    });
-  }, []);
-
-  // Update navigation state on browser back/forward buttons (popstate)
-  useEffect(() => {
-    const onPopState = () => {
-      const path = window.location.pathname.replace(/\/+$/, '') || '/';
-      const params = new URLSearchParams(window.location.search);
-      const isIntro =
-        path === '/film' ||
-        path === '/film' ||
-        params.get('intro') === 'true' ||
-        params.get('intro') === '1' ||
-        params.get('film') === 'true' ||
-        params.get('film') === '1';
-      setShowIntroVideo(isIntro);
-
-      const nav = getInitialNavigationState();
-      setActivePageState(nav.page);
-      if (nav.productId !== undefined) setSelectedProductId(nav.productId);
-      if (nav.categoryId !== undefined) {
-        setSelectedCategoryId(nav.categoryId);
-        setSelectedCategoryFilter(nav.categoryId || 'all');
-      }
-      if (nav.sellerId !== undefined) setSelectedSellerId(nav.sellerId);
-      if (nav.orderId !== undefined) setSelectedOrderId(nav.orderId);
-      if (nav.governorateSlug !== undefined) setSelectedGovernorateSlug(nav.governorateSlug);
-      if (nav.placeSlug !== undefined) setSelectedPlaceSlug(nav.placeSlug);
-      if (nav.craftSlug !== undefined) setSelectedCraftSlug(nav.craftSlug);
-      if (nav.storySlug !== undefined) setSelectedStorySlug(nav.storySlug);
-      if (nav.personSlug !== undefined) setSelectedPersonSlug(nav.personSlug);
-      if (nav.foodSlug !== undefined) setSelectedFoodSlug(nav.foodSlug);
-      if (nav.eventSlug !== undefined) setSelectedEventSlug(nav.eventSlug);
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  // On mount / page change: ensure URL and sessionStorage reflect active page without executing side effects during render
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      sessionStorage.setItem('elsa3ed_active_page', activePage);
-      const isDynamicRoute = [
-        'product-details', 'product-detail', 'category-details', 'seller-details', 'order-details',
-        'governorate-details', 'place-details',
-        'person-details', 'food-details', 'event-details'
-      ].includes(activePage);
-      if (!isDynamicRoute) {
-        const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
-        const expectedPath = PAGE_ROUTES[activePage] || (activePage === 'home' ? '/' : `/${activePage}`);
-        if (currentPath !== expectedPath) {
-          window.history.pushState({ page: activePage }, '', expectedPath);
-        }
-      }
-    } catch { }
-    try {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    } catch { }
-  }, [activePage]);
-
-  // Intro Video: Opt-in via explicit click, button link, or direct /film or /film URL
-  const [showIntroVideo, setShowIntroVideo] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const path = window.location.pathname.replace(/\/+$/, '') || '/';
-    const params = new URLSearchParams(window.location.search);
-    const hash = window.location.hash;
-    return (
-      path === '/film' ||
-      path === '/film' ||
-      params.get('intro') === 'true' ||
-      params.get('intro') === '1' ||
-      params.get('film') === 'true' ||
-      params.get('film') === '1' ||
-      hash === '#intro' ||
-      hash === '#film'
-    );
-  });
-
-  useEffect(() => {
-    if (activePage === 'intro') {
-      setShowIntroVideo(true);
-    }
-  }, [activePage]);
+export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: string }> = ({ children, initialUrl }) => {
+  const {
+    initialNav,
+    activePage,
+    setActivePage,
+    selectedProductId,
+    setSelectedProductId,
+    selectedCategoryId,
+    setSelectedCategoryId,
+    selectedCategoryFilter,
+    setSelectedCategoryFilter,
+    selectedSellerId,
+    setSelectedSellerId,
+    selectedOrderId,
+    setSelectedOrderId,
+    selectedGovernorateSlug,
+    setSelectedGovernorateSlug,
+    selectedPlaceSlug,
+    setSelectedPlaceSlug,
+    selectedCraftSlug,
+    setSelectedCraftSlug,
+    selectedStorySlug,
+    setSelectedStorySlug,
+    selectedPersonSlug,
+    setSelectedPersonSlug,
+    selectedFoodSlug,
+    setSelectedFoodSlug,
+    selectedEventSlug,
+    setSelectedEventSlug,
+    showIntroVideo,
+    setShowIntroVideo
+  } = useAppNavigationState(initialUrl);
 
   const dismissIntroVideo = useCallback(() => {
     setShowIntroVideo(false);
@@ -470,10 +385,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
       if (currentPath === '/film' || currentPath === '/film') {
         window.history.pushState({ page: 'home' }, '', '/');
-        setActivePageState('home');
+        setActivePage('home');
       }
     } catch { }
-  }, []);
+  }, [setActivePage]);
 
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -499,16 +414,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   // Dark / Light Theme Mode
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
+  const [theme, setThemeState] = useState<ThemeMode>('light');
+  const [isThemeInitialized, setIsThemeInitialized] = useState(false);
+
+  useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('elsa3ed_theme') as ThemeMode;
-      if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
-      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setThemeState(savedTheme);
+      } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+        setThemeState('dark');
       }
-    } catch { }
-    return 'light';
-  });
+    } catch (error) {
+      console.warn('[AppContext] Could not restore the saved theme:', error);
+    }
+    setIsThemeInitialized(true);
+  }, []);
 
   const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme);
@@ -528,6 +449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
+    if (!isThemeInitialized) return;
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
@@ -538,7 +460,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       root.setAttribute('data-theme', 'light');
       document.body.classList.remove('dark');
     }
-  }, [theme]);
+  }, [theme, isThemeInitialized]);
 
   // Roles & Auth: Synchronously check cached user preference, and verify with server
   const [currentUser, setCurrentUser] = useState<UserProfile>(GUEST_USER);
@@ -627,26 +549,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [sellerStats, setSellerStats] = useState<any>(null);
 
   // Cart
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('saeed_cart');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCoupon | null>(null);
 
   // Favorites
-  const [favorites, setFavorites] = useState<string[]>(() => {
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [isPersistedStateReady, setIsPersistedStateReady] = useState(false);
+
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('saeed_favorites');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
+      const savedCart = localStorage.getItem('saeed_cart');
+      if (savedCart) {
+        const parsedCart = JSON.parse(savedCart);
+        if (Array.isArray(parsedCart)) setCart(parsedCart);
+      }
+    } catch (error) {
+      console.warn('[AppContext] Could not restore the saved cart:', error);
     }
-  });
+
+    try {
+      const savedFavorites = localStorage.getItem('saeed_favorites');
+      if (savedFavorites) {
+        const parsedFavorites = JSON.parse(savedFavorites);
+        if (Array.isArray(parsedFavorites)) setFavorites(parsedFavorites);
+      }
+    } catch (error) {
+      console.warn('[AppContext] Could not restore saved favorites:', error);
+    }
+
+    setIsPersistedStateReady(true);
+  }, []);
 
   // Live Chat State
   const [chatUnreadCount, setChatUnreadCount] = useState<number>(0);
@@ -659,7 +592,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState(initialNav.searchQuery || '');
   const [selectedGovernorateFilter, setSelectedGovernorateFilter] = useState<Governorate | 'all'>('all');
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | 'all'>(initialNav.categoryId || 'all');
   const [selectedHandmadeOnly, setSelectedHandmadeOnly] = useState(false);
   const [selectedPriceMin, setSelectedPriceMin] = useState<number | null>(null);
   const [selectedPriceMax, setSelectedPriceMax] = useState<number | null>(null);
@@ -870,6 +802,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Sync cart & favorites to localStorage (Buyers and guests only)
   useEffect(() => {
+    if (!isPersistedStateReady) return;
     if (currentRole === 'seller' || currentRole === 'admin') {
       try {
         localStorage.removeItem('saeed_cart');
@@ -880,16 +813,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.setItem('saeed_cart', JSON.stringify(cart));
     } catch { }
-  }, [cart, currentRole]);
+  }, [cart, currentRole, isPersistedStateReady]);
 
   useEffect(() => {
+    if (!isPersistedStateReady) return;
     if (currentRole === 'seller' || currentRole === 'admin') {
       return;
     }
     try {
       localStorage.setItem('saeed_favorites', JSON.stringify(favorites));
     } catch { }
-  }, [favorites, currentRole]);
+  }, [favorites, currentRole, isPersistedStateReady]);
 
   // Fetch Public Products from backend
   const refreshPublicProducts = useCallback(async () => {
@@ -1076,6 +1010,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Fetch Buyer Cart from backend
   const refreshCart = useCallback(async () => {
+    if (!isPersistedStateReady) return;
     if (currentRole === 'buyer' && currentUser.id && currentUser.id !== 'guest-visitor') {
       try {
         const remoteCart = await api.getCart({ id: currentUser.id, role: currentRole });
@@ -1145,10 +1080,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.removeItem('saeed_cart');
       } catch { }
     }
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, isPersistedStateReady]);
 
   // Fetch Buyer Favorites from backend
   const refreshFavorites = useCallback(async () => {
+    if (!isPersistedStateReady) return;
     if (currentRole === 'buyer' && currentUser.id && currentUser.id !== 'guest-visitor') {
       try {
         const remoteFavs = await api.getFavorites({ id: currentUser.id, role: currentRole });
@@ -1170,7 +1106,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         localStorage.removeItem('saeed_favorites');
       } catch { }
     }
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, isPersistedStateReady]);
 
   // Initial load: Only public catalog data (products, categories, sellers) in parallel for high speed
   useEffect(() => {
@@ -1190,7 +1126,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Role-specific load: Only triggered after session check resolves to prevent premature guest calls
   useEffect(() => {
-    if (isAuthChecking) return;
+    if (isAuthChecking || !isPersistedStateReady) return;
 
     if (currentRole === 'seller') {
       setCart([]);
@@ -1214,6 +1150,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [
     isAuthChecking,
+    isPersistedStateReady,
     currentRole,
     refreshOrders,
     refreshSellerProducts,
@@ -2007,11 +1944,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const productId = safeExtractIdentifier(productIdOrObj);
     if (!productId) {
       console.warn('Invalid productId passed to navigateToProduct:', productIdOrObj);
-      setActivePageState('market');
+      setActivePage('market');
       return;
     }
     setSelectedProductId(productId);
-    setActivePageState('product-details');
+    setActivePage('product-details');
     try {
       sessionStorage.setItem('elsa3ed_active_page', 'product-details');
       sessionStorage.setItem('elsa3ed_selected_product_id', productId);
@@ -2025,12 +1962,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const categoryId = safeExtractIdentifier(categoryIdOrObj);
     if (!categoryId) {
       console.warn('Invalid categoryId passed to navigateToCategory:', categoryIdOrObj);
-      setActivePageState('market');
+      setActivePage('market');
       return;
     }
     setSelectedCategoryId(categoryId);
     setSelectedCategoryFilter(categoryId);
-    setActivePageState('category-details');
+    setActivePage('category-details');
     try {
       sessionStorage.setItem('elsa3ed_active_page', 'category-details');
       sessionStorage.setItem('elsa3ed_selected_category_id', categoryId);
@@ -2044,11 +1981,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const sellerId = safeExtractIdentifier(sellerIdOrObj);
     if (!sellerId) {
       console.warn('Invalid sellerId passed to navigateToSeller:', sellerIdOrObj);
-      setActivePageState('market');
+      setActivePage('market');
       return;
     }
     setSelectedSellerId(sellerId);
-    setActivePageState('seller-details');
+    setActivePage('seller-details');
     try {
       sessionStorage.setItem('elsa3ed_active_page', 'seller-details');
       sessionStorage.setItem('elsa3ed_selected_seller_id', sellerId);
@@ -2065,7 +2002,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setSelectedOrderId(orderId);
-    setActivePageState('order-details');
+    setActivePage('order-details');
     try {
       sessionStorage.setItem('elsa3ed_active_page', 'order-details');
       sessionStorage.setItem('elsa3ed_selected_order_id', orderId);
@@ -2080,11 +2017,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const slug = safeExtractIdentifier(slugOrGov);
     if (!slug) {
       console.warn('Invalid identifier passed to navigateToGovernorate:', slugOrGov);
-      setActivePageState('map');
+      setActivePage('map');
       return;
     }
     setSelectedGovernorateSlug(slug);
-    setActivePageState('governorate-details');
+    setActivePage('governorate-details');
     try {
       sessionStorage.setItem('wah_selected_governorate_slug', slug);
       window.history.pushState({ page: 'governorate-details', slug }, '', `/governorates/${encodeURIComponent(slug)}`);
@@ -2096,11 +2033,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const slug = safeExtractIdentifier(slugOrPlace);
     if (!slug) {
       console.warn('Invalid identifier passed to navigateToPlace:', slugOrPlace);
-      setActivePageState('places');
+      setActivePage('places');
       return;
     }
     setSelectedPlaceSlug(slug);
-    setActivePageState('place-details');
+    setActivePage('place-details');
     try {
       sessionStorage.setItem('wah_selected_place_slug', slug);
       window.history.pushState({ page: 'place-details', slug }, '', `/places/${encodeURIComponent(slug)}`);
@@ -2109,14 +2046,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateToCraft = (_slugOrCraft?: string | { slug?: string; id?: string }) => {
-    setActivePageState('home');
+    setActivePage('home');
     try {
       window.history.pushState({ page: 'home' }, '', '/');
     } catch { }
   };
 
   const navigateToStory = (_slugOrStory?: string | { slug?: string; id?: string }) => {
-    setActivePageState('home');
+    setActivePage('home');
     try {
       window.history.pushState({ page: 'home' }, '', '/');
     } catch { }
@@ -2127,11 +2064,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const slug = safeExtractIdentifier(slugOrPerson);
     if (!slug) {
       console.warn('Invalid identifier passed to navigateToPerson:', slugOrPerson);
-      setActivePageState('people');
+      setActivePage('people');
       return;
     }
     setSelectedPersonSlug(slug);
-    setActivePageState('person-details');
+    setActivePage('person-details');
     try {
       sessionStorage.setItem('wah_selected_person_slug', slug);
       window.history.pushState({ page: 'person-details', slug }, '', `/people/${encodeURIComponent(slug)}`);
@@ -2143,11 +2080,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const slug = safeExtractIdentifier(slugOrFood);
     if (!slug) {
       console.warn('Invalid identifier passed to navigateToFood:', slugOrFood);
-      setActivePageState('food');
+      setActivePage('food');
       return;
     }
     setSelectedFoodSlug(slug);
-    setActivePageState('food-details');
+    setActivePage('food-details');
     try {
       sessionStorage.setItem('wah_selected_food_slug', slug);
       window.history.pushState({ page: 'food-details', slug }, '', `/food/${encodeURIComponent(slug)}`);
@@ -2159,11 +2096,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const slug = safeExtractIdentifier(slugOrEvent);
     if (!slug) {
       console.warn('Invalid identifier passed to navigateToEvent:', slugOrEvent);
-      setActivePageState('events');
+      setActivePage('events');
       return;
     }
     setSelectedEventSlug(slug);
-    setActivePageState('event-details');
+    setActivePage('event-details');
     try {
       sessionStorage.setItem('wah_selected_event_slug', slug);
       window.history.pushState({ page: 'event-details', slug }, '', `/events/${encodeURIComponent(slug)}`);

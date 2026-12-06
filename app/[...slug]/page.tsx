@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 
 type CatchAllProps = {
   params: Promise<{ slug: string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 const baseUrl = (process.env.APP_URL || 'https://waaaaah.vercel.app').replace(/\/+$/, '');
@@ -255,7 +256,8 @@ async function resolvePage(params: CatchAllProps['params']) {
   const route = (slug[0] || '').toLowerCase();
   const identifier = slug[1] ? decodeURIComponent(slug[1]) : '';
   const page = identifier ? await getPublicSeoPage(route, identifier) : null;
-  return { page, route, identifier };
+  const pathname = slug.length ? `/${slug.map((segment) => encodeURIComponent(segment)).join('/')}` : '/';
+  return { page, route, identifier, pathname };
 }
 
 export async function generateMetadata({ params }: CatchAllProps): Promise<Metadata> {
@@ -306,8 +308,17 @@ export async function generateMetadata({ params }: CatchAllProps): Promise<Metad
   };
 }
 
-export default async function CatchAllPage({ params }: CatchAllProps) {
-  const { page, route, identifier } = await resolvePage(params);
+export default async function CatchAllPage({ params, searchParams }: CatchAllProps) {
+  const { page, route, identifier, pathname } = await resolvePage(params);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (value !== undefined) {
+      query.set(key, value);
+    }
+  }
+  const initialUrl = query.toString() ? `${pathname}?${query.toString()}` : pathname;
 
   if (page) {
     const canonicalUrl = `${baseUrl}${page.path}`;
@@ -328,7 +339,7 @@ export default async function CatchAllPage({ params }: CatchAllProps) {
             __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c')
           }}
         />
-        <ClientApp />
+        <ClientApp initialUrl={initialUrl} />
       </>
     );
   }
@@ -349,10 +360,10 @@ export default async function CatchAllPage({ params }: CatchAllProps) {
             __html: JSON.stringify(listingJsonLd).replace(/</g, '\\u003c')
           }}
         />
-        <ClientApp />
+        <ClientApp initialUrl={initialUrl} />
       </>
     );
   }
 
-  return <ClientApp />;
+  return <ClientApp initialUrl={initialUrl} />;
 }

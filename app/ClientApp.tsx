@@ -1,40 +1,15 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import dynamic from 'next/dynamic';
+import { App } from '../src/App';
 
-const App = dynamic(() => import('../src/App'), {
-  ssr: false,
-});
-
-// Essential mascots and branding images to prefetch in background for instantaneous navigation
+// Keep only small, shared assets in the browser's idle-time prefetch.
 const BACKGROUND_PREFETCH_IMAGES = [
   '/mascot/logo.png',
   '/mascot/welcoming.png',
-  '/mascot/success.png',
-  '/mascot/wrong.png',
-  '/mascot/warning.png',
-  '/mascot/info.png',
-  '/mascot/success.webp',
-  '/mascot/wrong.webp',
-  '/mascot/warning.webp',
-  '/mascot/info.webp',
-  '/mascot/doors.png',
-  '/mascot/char.png',
-  '/mascot/pro.png',
-  '/mascot/reels.png',
-  '/mascot/saaed.png',
-  '/mascot/athar.png',
-  '/mascot/foods.png',
-  '/mascot/events.png',
-  '/mascot/fan.png',
-  '/mascot/fav.png',
-  '/pattern/pat1.svg',
-  '/pattern/pat2.png',
-  'https://res.cloudinary.com/kuana1nl/image/upload/v1790728559/looooooooogo.png'
 ];
 
-export default function ClientApp() {
+export default function ClientApp({ initialUrl = '/' }: { initialUrl?: string }) {
   useEffect(() => {
     // 1. Register High-Performance Image Caching Service Worker
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -78,5 +53,5 @@ export default function ClientApp() {
     }
   }, []);
 
-  return <App />;
+  return <App initialUrl={initialUrl} />;
 }

@@ -71,7 +71,21 @@ const homeJsonLd = {
   ],
 };
 
-export default function RootPage() {
+export default async function RootPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (value !== undefined) {
+      query.set(key, value);
+    }
+  }
+  const initialUrl = query.toString() ? `/?${query.toString()}` : '/';
+
   return (
     <>
       <script
@@ -80,7 +94,7 @@ export default function RootPage() {
           __html: JSON.stringify(homeJsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <ClientApp />
+      <ClientApp initialUrl={initialUrl} />
     </>
   );
 }
