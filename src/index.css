@@ -333,10 +333,6 @@
   --wah-info: var(--info);
 }
 
-:where(.dark, [data-theme="dark"]) .text-primary dark:text-primary-hover:not([class*="dark:text-"]) {
-  color: var(--primary-text);
-}
-
 /* WAH Typography Hierarchy */
 .font-main {
   font-family: 'WahArabicDigits', 'MainFont', 'Cairo', system-ui, -apple-system, sans-serif;
