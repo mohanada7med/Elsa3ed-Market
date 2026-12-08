@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Order, OrderStatus } from '../../types';
-import { api, initiatePaymobPayment, getPaymentStatus } from '../../services/api';
+import { api, initiatePaymobPayment, getPaymentStatus, parseJsonResponse } from '../../services/api';
 import { ORDER_FULFILLMENT_STAGES } from '../../constants/orderFulfillmentStages';
 import { formatArabicNumber, toArabicDigits } from '../../utils/arabicNumbers';
 import {
@@ -393,7 +393,7 @@ export const OrdersTrackingPage: React.FC = () => {
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ orderId: currentSelected.id, methodType: type })
                               });
-                              const j = await r.json();
+                              const j = await parseJsonResponse(r, 'تعذر بدء الدفع');
                               if (!j.success || !j.data) throw new Error(j.error || 'تعذر بدء الدفع');
                               return j.data;
                             };
@@ -446,7 +446,7 @@ export const OrdersTrackingPage: React.FC = () => {
                               statusData = await getPaymentStatus(currentSelected.id, currentUser);
                             } else {
                               const r = await fetch(`/api/payments/status/${currentSelected.id}`);
-                              const j = await r.json();
+                              const j = await parseJsonResponse(r, 'تعذر التحقق من حالة الدفع');
                               statusData = j?.data;
                             }
                             if (statusData?.paymentStatus === 'paid') {

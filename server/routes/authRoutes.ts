@@ -317,104 +317,109 @@ router.post('/google', authLimiter, async (req: Request, res: Response) => {
 
 // GET /api/auth/me (Restore and validate session)
 router.get('/me', async (req: AuthenticatedRequest, res: Response) => {
-  // Fast path: if middleware already authenticated the user, return immediately without extra DB queries
-  if (req.user && req.user.id) {
-    const user = req.user;
-    return res.json({
+  try {
+    // Fast path: if middleware already authenticated the user, return immediately without extra DB queries
+    if (req.user && req.user.id) {
+      const user = req.user;
+      return res.json({
+        success: true,
+        data: {
+          id: user.id,
+          name: user.name,
+          username: user.username || '',
+          email: user.email || '',
+          phone: user.phone || '',
+          role: user.role,
+          governorate: user.governorate,
+          avatar: user.avatar,
+          profileImage: user.profileImage,
+          mustChangePassword: Boolean(user.mustChangePassword),
+          hasPassword: user.hasPassword !== undefined ? user.hasPassword : true,
+          authProvider: user.authProvider || 'local',
+          sellerId: user.sellerId,
+          sellerStatus: user.sellerStatus || (user.role === 'seller' ? 'pending' : undefined),
+          seller: user.seller || null
+        }
+      });
+    }
+
+    let userId: string | undefined;
+    const token = getAuthTokenFromRequest(req);
+    if (token) {
+      const verified = verifyToken(token);
+      if (verified && verified.sub) {
+        userId = verified.sub;
+      }
+    }
+
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'غير مصرح. لا توجد جلسة نشطة' });
+    }
+
+    const user = await findUserById(userId);
+    if (!user) {
+      clearAuthCookie(res);
+      return res.status(401).json({ success: false, error: 'المستخدم غير موجود أو تم إلغاء حسابه' });
+    }
+
+    const { passwordHash, ...sanitized } = user;
+    let sellerStatus = user.sellerStatus;
+    let sellerDetails: any = null;
+    let sellerDoc: any = null;
+    const sellerId = user.sellerId || (user.role === 'seller' ? user.id : null);
+
+    if (sellerId || user.role === 'seller') {
+      const { db, isMongo } = await getDatabase();
+      if (isMongo && db) {
+        try {
+          sellerDoc = await db.collection('sellers').findOne({
+            $or: [{ id: sellerId }, { userId: user.id }]
+          });
+        } catch (e) {
+          console.error('[authRoutes /me] Error:', e);
+        }
+      }
+      if (!sellerDoc) {
+        sellerDoc = memoryDb.sellers.find((s) => s.id === sellerId || (s as any).userId === user.id);
+      }
+      if (sellerDoc) {
+        sellerStatus = sellerDoc.status;
+        sellerDetails = {
+          id: sellerDoc.id,
+          brandName: sellerDoc.brandName || sellerDoc.name,
+          name: sellerDoc.name,
+          governorate: sellerDoc.governorate,
+          specialty: sellerDoc.specialty,
+          phone: sellerDoc.phone,
+          email: sellerDoc.email,
+          bio: sellerDoc.bio,
+          story: sellerDoc.story,
+          avatar: sellerDoc.avatar,
+          coverImage: sellerDoc.coverImage,
+          status: sellerDoc.status,
+          verified: sellerDoc.verified,
+          rejectionReason: sellerDoc.rejectionReason,
+          suspensionReason: sellerDoc.suspensionReason,
+          joinedDate: sellerDoc.joinedDate
+        };
+      }
+    }
+
+    res.json({
       success: true,
       data: {
-        id: user.id,
-        name: user.name,
-        username: user.username || '',
-        email: user.email || '',
-        phone: user.phone || '',
-        role: user.role,
-        governorate: user.governorate,
-        avatar: user.avatar,
-        profileImage: user.profileImage,
+        ...sanitized,
         mustChangePassword: Boolean(user.mustChangePassword),
-        hasPassword: user.hasPassword !== undefined ? user.hasPassword : true,
-        authProvider: user.authProvider || 'local',
-        sellerId: user.sellerId,
-        sellerStatus: user.sellerStatus || (user.role === 'seller' ? 'pending' : undefined),
-        seller: user.seller || null
+        hasPassword: Boolean(passwordHash),
+        authProvider: user.authProvider || (passwordHash ? 'local' : (user.googleUid ? 'google' : 'local')),
+        sellerStatus: sellerStatus || (sellerDoc ? sellerDoc.status : undefined),
+        seller: sellerDetails
       }
     });
+  } catch (error: any) {
+    console.error('[authRoutes] Error in GET /me:', error?.message || error);
+    res.status(500).json({ success: false, error: 'تعذر التحقق من الجلسة الحالية' });
   }
-
-  let userId: string | undefined;
-  const token = getAuthTokenFromRequest(req);
-  if (token) {
-    const verified = verifyToken(token);
-    if (verified && verified.sub) {
-      userId = verified.sub;
-    }
-  }
-
-  if (!userId) {
-    return res.status(401).json({ success: false, error: 'غير مصرح. لا توجد جلسة نشطة' });
-  }
-
-  const user = await findUserById(userId);
-  if (!user) {
-    clearAuthCookie(res);
-    return res.status(401).json({ success: false, error: 'المستخدم غير موجود أو تم إلغاء حسابه' });
-  }
-
-  const { passwordHash, ...sanitized } = user;
-  let sellerStatus = user.sellerStatus;
-  let sellerDetails: any = null;
-  let sellerDoc: any = null;
-  const sellerId = user.sellerId || (user.role === 'seller' ? user.id : null);
-
-  if (sellerId || user.role === 'seller') {
-    const { db, isMongo } = await getDatabase();
-    if (isMongo && db) {
-      try {
-        sellerDoc = await db.collection('sellers').findOne({
-          $or: [{ id: sellerId }, { userId: user.id }]
-        });
-      } catch (e) {
-        console.error('[authRoutes /me] Error:', e);
-      }
-    }
-    if (!sellerDoc) {
-      sellerDoc = memoryDb.sellers.find((s) => s.id === sellerId || (s as any).userId === user.id);
-    }
-    if (sellerDoc) {
-      sellerStatus = sellerDoc.status;
-      sellerDetails = {
-        id: sellerDoc.id,
-        brandName: sellerDoc.brandName || sellerDoc.name,
-        name: sellerDoc.name,
-        governorate: sellerDoc.governorate,
-        specialty: sellerDoc.specialty,
-        phone: sellerDoc.phone,
-        email: sellerDoc.email,
-        bio: sellerDoc.bio,
-        story: sellerDoc.story,
-        avatar: sellerDoc.avatar,
-        coverImage: sellerDoc.coverImage,
-        status: sellerDoc.status,
-        verified: sellerDoc.verified,
-        rejectionReason: sellerDoc.rejectionReason,
-        suspensionReason: sellerDoc.suspensionReason,
-        joinedDate: sellerDoc.joinedDate
-      };
-    }
-  }
-
-  res.json({
-    success: true,
-    data: {
-      ...sanitized,
-      mustChangePassword: Boolean(user.mustChangePassword),
-      hasPassword: Boolean(passwordHash),
-      authProvider: user.authProvider || (passwordHash ? 'local' : (user.googleUid ? 'google' : 'local')),
-      sellerStatus: sellerStatus || (sellerDoc ? sellerDoc.status : undefined),
-      seller: sellerDetails
-    }
-  });
 });
 
 
@@ -429,7 +434,9 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req: Request, res:
       });
     }
 
-    const originHeader = req.get('origin') || (req.headers.host ? `${req.protocol}://${req.headers.host}` : undefined);
+    const forwardedHost = req.get('x-forwarded-host')?.split(',')[0]?.trim();
+    const resolvedHost = forwardedHost || req.headers.host;
+    const originHeader = req.get('origin') || (resolvedHost ? `${req.protocol}://${resolvedHost}` : undefined);
     const result = await requestAutomatedPasswordReset(rawIdentifier.trim(), originHeader);
 
     res.json({
@@ -596,29 +603,34 @@ router.post('/logout', (req: Request, res: Response) => {
 
 // PUT /api/auth/profile - Update profile details
 router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user?.id;
-  if (!userId) {
-    return res.status(401).json({ success: false, error: 'غير مصرح' });
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ success: false, error: 'غير مصرح' });
+    }
+
+    invalidateAuthSession(userId);
+    const { name, phone, governorate, avatar, profileImage, savedAddresses } = req.body || {};
+
+    const updated = await updateUser(userId, {
+      ...(typeof name === 'string' && name.trim() && { name: name.trim() }),
+      ...(typeof phone === 'string' && phone.trim() && { phone: phone.trim() }),
+      ...(governorate && { governorate }),
+      ...(avatar && { avatar }),
+      ...(profileImage && { profileImage }),
+      ...(savedAddresses && { savedAddresses })
+    });
+
+    if (!updated) {
+      return res.status(404).json({ success: false, error: 'تعذر تحديث الملف الشخصي' });
+    }
+
+    const { passwordHash, ...sanitized } = updated;
+    res.json({ success: true, data: sanitized });
+  } catch (error: any) {
+    console.error('[authRoutes] Error updating profile:', error?.message || error);
+    res.status(500).json({ success: false, error: error?.message || 'تعذر تحديث الملف الشخصي حالياً' });
   }
-
-  invalidateAuthSession(userId);
-  const { name, phone, governorate, avatar, profileImage, savedAddresses } = req.body;
-
-  const updated = await updateUser(userId, {
-    ...(name && { name: name.trim() }),
-    ...(phone && { phone: phone.trim() }),
-    ...(governorate && { governorate }),
-    ...(avatar && { avatar }),
-    ...(profileImage && { profileImage }),
-    ...(savedAddresses && { savedAddresses })
-  });
-
-  if (!updated) {
-    return res.status(404).json({ success: false, error: 'تعذر تحديث الملف الشخصي' });
-  }
-
-  const { passwordHash, ...sanitized } = updated;
-  res.json({ success: true, data: sanitized });
 });
 
 // POST /api/auth/profile/image - Upload & update profile image via Cloudinary
@@ -763,26 +775,36 @@ router.delete('/profile/image', requireAuth, async (req: AuthenticatedRequest, r
 
 // GET /api/auth/favorites
 router.get('/favorites', async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user?.id;
-  if (!userId) {
-    return res.json({ success: true, data: [] });
-  }
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      return res.json({ success: true, data: [] });
+    }
 
-  const favs = await getUserFavorites(userId);
-  res.json({ success: true, data: favs });
+    const favs = await getUserFavorites(userId);
+    res.json({ success: true, data: favs });
+  } catch (error: any) {
+    console.error('[authRoutes] Error fetching favorites:', error?.message || error);
+    res.status(500).json({ success: false, error: 'تعذر تحميل قائمة المفضلة' });
+  }
 });
 
 // POST /api/auth/favorites/toggle
 router.post('/favorites/toggle', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const userId = req.user!.id;
-  const { productId } = req.body;
+  try {
+    const userId = req.user!.id;
+    const { productId } = req.body || {};
 
-  if (!productId) {
-    return res.status(400).json({ success: false, error: 'معرف المنتج مطلوب' });
+    if (!productId) {
+      return res.status(400).json({ success: false, error: 'معرف المنتج مطلوب' });
+    }
+
+    const result = await toggleFavorite(userId, productId);
+    res.json({ success: true, data: result });
+  } catch (error: any) {
+    console.error('[authRoutes] Error toggling favorite:', error?.message || error);
+    res.status(500).json({ success: false, error: error?.message || 'تعذر تحديث المفضلة حالياً' });
   }
-
-  const result = await toggleFavorite(userId, productId);
-  res.json({ success: true, data: result });
 });
 
 // ==================== NOTIFICATIONS (AUTH-MOUNTED) ====================

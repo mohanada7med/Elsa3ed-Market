@@ -109,6 +109,7 @@ export const SellerPromotionPanel: React.FC<SellerPromotionPanelProps> = ({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   // Form State
@@ -181,14 +182,12 @@ export const SellerPromotionPanel: React.FC<SellerPromotionPanelProps> = ({
 
   const handleCancelRequest = async () => {
     if (!request) return;
-    if (!window.confirm('هل أنت متأكد من إلغاء طلب مساحة الترويج المعلق؟ يمكنك تقديم طلب جديد في أي وقت.')) {
-      return;
-    }
 
     setCancelling(true);
     try {
       await api.cancelSellerPromotionRequest(user, request.id);
       setRequest(null);
+      setConfirmCancel(false);
       addToast('تم إلغاء الطلب', 'تم إلغاء طلب مساحة الترويج بنجاح. يمكنك تجهيز طلب جديد متى شئت.', 'info');
     } catch (error) {
       addToast('تعذر إلغاء الطلب', (error as Error).message || 'حدث خطأ أثناء الإلغاء', 'error');
@@ -366,16 +365,38 @@ export const SellerPromotionPanel: React.FC<SellerPromotionPanelProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleCancelRequest}
-              disabled={cancelling}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-900/40 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 text-rose-700 px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 cursor-pointer"
-              title="إلغاء الطلب"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>{cancelling ? 'جارٍ الإلغاء...' : 'إلغاء الطلب'}</span>
-            </button>
+            {confirmCancel ? (
+              <div className="inline-flex items-center gap-2 rounded-xl border border-rose-300 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/50 px-3 py-1.5">
+                <span className="text-xs font-bold text-rose-700 dark:text-rose-200">تأكيد إلغاء الطلب؟</span>
+                <button
+                  type="button"
+                  onClick={handleCancelRequest}
+                  disabled={cancelling}
+                  className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-black text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+                >
+                  {cancelling ? 'جارٍ...' : 'نعم، إلغاء'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmCancel(false)}
+                  disabled={cancelling}
+                  className="rounded-lg bg-black/10 dark:bg-white/10 px-2.5 py-1 text-xs font-bold text-foreground hover:bg-black/20 cursor-pointer"
+                >
+                  تراجع
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmCancel(true)}
+                disabled={cancelling}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-900/40 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 text-rose-700 px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 cursor-pointer"
+                title="إلغاء الطلب"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{cancelling ? 'جارٍ الإلغاء...' : 'إلغاء الطلب'}</span>
+              </button>
+            )}
           </div>
 
           {/* Stepper Timeline */}

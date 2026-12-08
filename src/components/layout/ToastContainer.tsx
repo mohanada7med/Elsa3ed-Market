@@ -31,15 +31,6 @@ const TOAST_ASSETS = {
     webp: '/mascot/info.webp',
     placeholder: (toastMascotPlaceholders as Record<string, string>).info || '',
   },
-  // Additional decorative assets
-  sparkles: {
-    png: '/mascot/sparkles.png',
-    webp: '/mascot/sparkles.webp',
-  },
-  heart: {
-    png: '/mascot/heart.png',
-    webp: '/mascot/heart.webp',
-  },
   fallback: '/mascot/welcoming.png',
   background: '/pattern/pat1.svg',
 };

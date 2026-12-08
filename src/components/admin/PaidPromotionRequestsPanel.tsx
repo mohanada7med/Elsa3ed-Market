@@ -673,6 +673,7 @@ const ActivePromotionCard: React.FC<ActivePromotionCardProps> = ({
   const [homepagePosition, setHomepagePosition] = useState<HomePromotionPosition>(promotion.homepagePosition || 'after-hero');
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const isExpired = new Date(promotion.endsAt).getTime() <= Date.now();
 
   const choices = contentType === 'product' ? products : sellers;
@@ -703,10 +704,10 @@ const ActivePromotionCard: React.FC<ActivePromotionCardProps> = ({
   };
 
   const remove = async () => {
-    if (!window.confirm('هل تريد إيقاف مساحة الترشيح الحالية وإخفاءها من الموقع؟')) return;
     setRemoving(true);
     try {
       await api.removeActivePaidPromotion(user);
+      setConfirmRemove(false);
       onRemoved();
     } catch (error) {
       addToast('تعذر إيقاف مساحة الترشيح', (error as Error).message || 'حاول مرة أخرى', 'error');
@@ -737,16 +738,38 @@ const ActivePromotionCard: React.FC<ActivePromotionCardProps> = ({
           <span className={`w-fit rounded-full px-3 py-1 text-[10px] font-black ${isExpired ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}`}>
             {isExpired ? 'انتهت المدة — يمكن التجديد' : 'مفعّل ونشط بالرئيسية'}
           </span>
-          <button
-            type="button"
-            onClick={remove}
-            disabled={removing}
-            className="inline-flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40 px-3 py-1 text-xs font-bold cursor-pointer"
-            title="إيقاف الإعلان"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <span>إيقاف</span>
-          </button>
+          {confirmRemove ? (
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/50 px-2.5 py-1">
+              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-200">إيقاف وإخفاء؟</span>
+              <button
+                type="button"
+                onClick={remove}
+                disabled={removing}
+                className="rounded-lg bg-rose-600 px-2 py-0.5 text-[11px] font-black text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
+              >
+                {removing ? 'جارٍ...' : 'تأكيد'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRemove(false)}
+                disabled={removing}
+                className="rounded-lg bg-black/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-foreground hover:bg-black/20 cursor-pointer"
+              >
+                تراجع
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmRemove(true)}
+              disabled={removing}
+              className="inline-flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/40 px-3 py-1 text-xs font-bold cursor-pointer"
+              title="إيقاف الإعلان"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>إيقاف</span>
+            </button>
+          )}
         </div>
       </div>
 

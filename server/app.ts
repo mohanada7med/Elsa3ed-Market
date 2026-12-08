@@ -35,6 +35,39 @@ import shippingRoutes from './routes/shippingRoutes.ts';
 import communityRoutes from './routes/communityRoutes.ts';
 
 
+export function resolveRequestOrigins(req: express.Request): Set<string> {
+  const origins = new Set<string>();
+  const rawForwardedProto = req.get('x-forwarded-proto');
+  const forwardedProto = rawForwardedProto
+    ? rawForwardedProto.split(',')[0].trim().toLowerCase()
+    : '';
+  const protocols = new Set<string>(
+    [req.protocol, forwardedProto].filter((p): p is string => p === 'http' || p === 'https')
+  );
+  if (protocols.size === 0) {
+    protocols.add('http');
+  }
+
+  const rawHosts = [
+    req.get('host'),
+    ...(req.get('x-forwarded-host') || '').split(',')
+  ]
+    .map((h) => h?.trim())
+    .filter((h): h is string => Boolean(h));
+
+  for (const proto of protocols) {
+    for (const host of rawHosts) {
+      try {
+        origins.add(new URL(`${proto}://${host}`).origin);
+      } catch {
+        // Ignore malformed host header values
+      }
+    }
+  }
+
+  return origins;
+}
+
 export function createApp(): Express {
   const env = validateAndGetEnv();
   const app = express();
@@ -50,16 +83,15 @@ export function createApp(): Express {
     const origin = req.headers.origin;
     if (origin) {
       let normalizedOrigin: string;
-      let requestOrigin: string;
       try {
         normalizedOrigin = new URL(origin).origin;
-        requestOrigin = new URL(`${req.protocol}://${req.get('host')}`).origin;
       } catch {
         return res.status(400).json({ success: false, error: 'Invalid request origin' });
       }
 
+      const requestOrigins = resolveRequestOrigins(req);
       const isAllowedOrigin =
-        normalizedOrigin === requestOrigin ||
+        requestOrigins.has(normalizedOrigin) ||
         env.CORS_ALLOWED_ORIGINS.includes(normalizedOrigin);
       if (!isAllowedOrigin) {
         return res.status(403).json({ success: false, error: 'Origin is not allowed' });
@@ -70,7 +102,7 @@ export function createApp(): Express {
       res.setHeader('Vary', 'Origin');
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-user-id,x-user-role,x-request-id');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-auth-token,x-user-id,x-user-role,x-seller-id,x-request-id');
     if (req.method === 'OPTIONS') {
       return res.status(204).end();
     }
@@ -179,7 +211,16 @@ export function createApp(): Express {
     app.use(`/api${prefix}`, router);
   }
 
-  // 10. Centralized Error Handler for API
+  // 10. Ensure unmatched /api/* routes always return JSON instead of Next.js HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({
+      success: false,
+      error: 'نقطة الاتصال المطلوبة غير موجودة',
+      code: 'API_NOT_FOUND'
+    });
+  });
+
+  // 11. Centralized Error Handler for API
   app.use('/api', errorHandler);
 
   return app;

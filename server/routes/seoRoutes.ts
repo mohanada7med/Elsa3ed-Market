@@ -12,7 +12,8 @@ function getBaseUrl(req: Request): string {
   if (configuredUrl) {
     return configuredUrl.replace(/\/+$/, '');
   }
-  return `${req.protocol}://${req.get('host')}`.replace(/\/+$/, '');
+  const forwardedHost = req.get('x-forwarded-host')?.split(',')[0]?.trim();
+  return `${req.protocol}://${forwardedHost || req.get('host')}`.replace(/\/+$/, '');
 }
 
 /**

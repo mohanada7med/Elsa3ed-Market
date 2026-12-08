@@ -3,28 +3,37 @@ import type { Request, Response, CookieOptions } from 'express';
 export const AUTH_COOKIE_NAME = 'saeed_auth_token';
 export const AUTH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
 
-export function getAuthCookieOptions(): CookieOptions {
-  const isProduction = process.env.NODE_ENV === 'production';
+function isHttpsResponse(res?: Response): boolean {
+  if (process.env.NODE_ENV === 'production') return true;
+  const req = res?.req;
+  if (!req) return false;
+  if (req.secure) return true;
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return forwardedProto.split(',').some((proto) => proto.trim() === 'https');
+}
+
+export function getAuthCookieOptions(res?: Response): CookieOptions {
+  const isSecure = isHttpsResponse(res);
   return {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    secure: isSecure,
+    sameSite: isSecure ? 'none' : 'lax',
     path: '/',
     maxAge: AUTH_COOKIE_MAX_AGE
   };
 }
 
 export function setAuthCookie(res: Response, token: string): void {
-  const options = getAuthCookieOptions();
+  const options = getAuthCookieOptions(res);
   res.cookie(AUTH_COOKIE_NAME, token, options);
 }
 
 export function clearAuthCookie(res: Response): void {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isSecure = isHttpsResponse(res);
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    secure: isSecure,
+    sameSite: isSecure ? 'none' : 'lax',
     path: '/'
   });
 }

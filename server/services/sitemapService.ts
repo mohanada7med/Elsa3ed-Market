@@ -78,7 +78,6 @@ export async function getSitemapEntries(baseUrl: string): Promise<SitemapEntry[]
   addEntry('/wholesale', { changeFrequency: 'weekly', priority: 0.8 });
   addEntry('/quiz', { changeFrequency: 'monthly', priority: 0.7 });
   addEntry('/film', { changeFrequency: 'monthly', priority: 0.7 });
-  addEntry('/intro', { changeFrequency: 'monthly', priority: 0.7 });
   addEntry('/help', { changeFrequency: 'monthly', priority: 0.6 });
   addEntry('/privacy', { changeFrequency: 'yearly', priority: 0.4 });
   addEntry('/terms', { changeFrequency: 'yearly', priority: 0.4 });

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Governorate, Order } from '../../types';
-import { api, initiatePaymobPayment } from '../../services/api';
+import { api, initiatePaymobPayment, parseJsonResponse } from '../../services/api';
 import { calculatePaymobFee, PAYMOB_FEE_RATE, PAYMOB_FIXED_FEE } from '../../constants/paymobFees';
 import { formatArabicNumber } from '../../utils/arabicNumbers';
 import { getEffectiveUnitPrice } from '../../utils/wholesalePricing';
@@ -134,7 +134,7 @@ export const CheckoutPage: React.FC = () => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId, methodType })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res, 'تعذر بدء عملية الدفع عبر Paymob');
     if (!json.success || !json.data) throw new Error(json.error || 'تعذر بدء عملية الدفع عبر Paymob');
     return json.data;
   };

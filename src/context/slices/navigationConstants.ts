@@ -252,6 +252,7 @@ export function getInitialNavigationState(initialUrl?: string): {
   // 1. Direct Deep-Linking Priority via Explicit Query Parameters
   if (
     rawPath === '/film' ||
+    rawPath === '/intro' ||
     params.get('intro') === 'true' ||
     params.get('intro') === '1' ||
     params.get('film') === 'true' ||

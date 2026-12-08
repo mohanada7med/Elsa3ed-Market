@@ -149,6 +149,7 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
   const [status, setStatus] = useState<VerificationStatus>(
     (place?.status || 'approved') as VerificationStatus
   );
+  const [confirmClearGallery, setConfirmClearGallery] = useState(false);
 
   if (!isOpen) return null;
 
@@ -955,19 +956,38 @@ export const PlaceEditorModal: React.FC<PlaceEditorModalProps> = ({
                       <span>{showBulkModal ? 'إخفاء لصق الروابط' : 'لصق روابط متعددة'}</span>
                     </button>
                     {gallery.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm('هل تريد فعلاً إفراغ المعرض وحذف كل الصور؟')) {
-                            setGallery([]);
-                            addToast('تم الإفراغ', 'تم إفراغ المعرض', 'warning');
-                          }
-                        }}
-                        className="px-2.5 py-1.5 rounded-xl text-red-500 hover:bg-red-500/10 text-xs font-bold transition-all cursor-pointer"
-                        title="إفراغ كل صور المعرض"
-                      >
-                        مسح الكل
-                      </button>
+                      confirmClearGallery ? (
+                        <div className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-2 py-1">
+                          <span className="text-[11px] font-bold text-red-600 dark:text-red-300">حذف كل الصور؟</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGallery([]);
+                              setConfirmClearGallery(false);
+                              addToast('تم الإفراغ', 'تم إفراغ المعرض', 'warning');
+                            }}
+                            className="rounded-lg bg-red-600 px-2 py-0.5 text-[11px] font-black text-white hover:bg-red-700 transition cursor-pointer"
+                          >
+                            تأكيد
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearGallery(false)}
+                            className="rounded-lg bg-black/10 dark:bg-white/10 px-2 py-0.5 text-[11px] font-bold text-black/70 dark:text-white/80 hover:bg-black/20 transition cursor-pointer"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearGallery(true)}
+                          className="px-2.5 py-1.5 rounded-xl text-red-500 hover:bg-red-500/10 text-xs font-bold transition-all cursor-pointer"
+                          title="إفراغ كل صور المعرض"
+                        >
+                          مسح الكل
+                        </button>
+                      )
                     )}
                   </div>
                 </div>

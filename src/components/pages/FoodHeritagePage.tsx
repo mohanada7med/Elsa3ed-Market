@@ -31,7 +31,7 @@ let cachedFoods: UpperEgyptFood[] | null = null;
 
 // ضبط أبعاد الصور تلقائياً لتقليل استهلاك الباقة وتسريع الرندر
 const getOptimizedImageUrl = (url?: string, width = 600) => {
-  const fallback = '/images/food-placeholder.webp';
+  const fallback = '/mascot/foods.webp';
   if (!url) return fallback;
 
   if (url.includes('cloudinary.com') && url.includes('/upload/')) {
@@ -147,8 +147,8 @@ export const FoodHeritagePage: React.FC = () => {
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const target = e.currentTarget;
-    if (!target.src.endsWith('/images/food-placeholder.webp')) {
-      target.src = '/images/food-placeholder.webp';
+    if (!target.src.endsWith('/mascot/foods.webp')) {
+      target.src = '/mascot/foods.webp';
     }
   };
 

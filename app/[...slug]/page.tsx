@@ -1,5 +1,6 @@
 import ClientApp from '../ClientApp';
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import {
   WAH_DEFAULT_SEO_IMAGE,
   getListingSeoJsonLd,
@@ -62,6 +63,41 @@ function isPrivateRoute(route: string): boolean {
     'global-search',
     'cultural-cms'
   ].includes(route);
+}
+
+const KNOWN_PUBLIC_ROUTES = new Set([
+  'map',
+  'explore',
+  'governorates',
+  'places',
+  'heritage',
+  'food',
+  'events',
+  'people',
+  'products',
+  'market',
+  'wah-market',
+  'reels',
+  'sellers',
+  'categories',
+  'crafts',
+  'cultural-crafts',
+  'wholesale',
+  'quiz',
+  'quize',
+  'film',
+  'intro',
+  'help',
+  'contact',
+  'privacy',
+  'terms',
+  'seasons',
+  'stories',
+  'about'
+]);
+
+function isKnownAppRoute(route: string): boolean {
+  return !route || isPrivateRoute(route) || KNOWN_PUBLIC_ROUTES.has(route);
 }
 
 interface ListingSeoConfig {
@@ -363,6 +399,10 @@ export default async function CatchAllPage({ params, searchParams }: CatchAllPro
         <ClientApp initialUrl={initialUrl} />
       </>
     );
+  }
+
+  if (!isKnownAppRoute(route)) {
+    notFound();
   }
 
   return <ClientApp initialUrl={initialUrl} />;

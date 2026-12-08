@@ -14,7 +14,7 @@ import {
   CornerDownLeft,
 } from 'lucide-react';
 import { updatePageSEO, generateStoreSchema } from '../../utils/seo';
-import { api } from '../../services/api';
+import { api, parseJsonResponse } from '../../services/api';
 import { QrCodeModal } from '../common/QrCodeModal';
 import type { Review } from '../../types';
 
@@ -95,7 +95,7 @@ export const SellerProfileView: React.FC = () => {
     let isMounted = true;
     setIsLoadingDirect(true);
     fetch(`/api/sellers/${encodeURIComponent(effectiveSellerId)}`, { cache: 'no-store' })
-      .then((res) => res.json())
+      .then((res) => parseJsonResponse(res))
       .then((json) => {
         if (isMounted && json?.data) setDirectSeller(json.data);
       })

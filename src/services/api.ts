@@ -153,6 +153,33 @@ export function clearClientCache() {
   clientCache.clear();
 }
 
+export async function parseJsonResponse<T = any>(
+  res: Response,
+  fallbackError = 'تعذر قراءة رد الخادم، يرجى المحاولة مرة أخرى'
+): Promise<T> {
+  const text = await res.text();
+  const trimmed = text.trim();
+
+  if (trimmed) {
+    try {
+      return JSON.parse(trimmed) as T;
+    } catch {
+      // Non-JSON payload (e.g., HTML error page from reverse proxy / gateway)
+    }
+  }
+
+  if (res.status === 403) {
+    throw new Error('تم رفض الطلب من الخادم. حدّث الصفحة وحاول مرة أخرى.');
+  }
+  if (res.status === 429) {
+    throw new Error('محاولات كثيرة متتالية، انتظر قليلاً ثم حاول مرة أخرى.');
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) {
+    throw new Error('الخادم مشغول أو يعيد التشغيل حالياً، حاول مرة أخرى بعد لحظات.');
+  }
+  throw new Error(fallbackError);
+}
+
 async function dedupedFetch<T>(
   url: string,
   options?: RequestInit,
@@ -161,7 +188,7 @@ async function dedupedFetch<T>(
   const method = (options?.method || 'GET').toUpperCase();
   if (method !== 'GET') {
     const res = await fetch(url, options);
-    return res.json();
+    return parseJsonResponse<T>(res);
   }
 
   const key = `${url}:${JSON.stringify(options?.headers || {})}`;
@@ -180,7 +207,7 @@ async function dedupedFetch<T>(
   const promise = (async () => {
     try {
       const res = await fetch(url, { ...options, credentials: options?.credentials || 'include' });
-      const data = await res.json();
+      const data = await parseJsonResponse<T>(res);
       if (cacheTtlMs > 0 && res.ok) {
         clientCache.set(key, { data, expiresAt: Date.now() + cacheTtlMs });
       }
@@ -331,7 +358,7 @@ export const adminMediaApi = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر الحصول على ترخيص الرفع السحابي للفيديو');
     }
@@ -363,7 +390,7 @@ export const adminMediaApi = {
       },
       body: JSON.stringify({ publicId })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر التحقق من حالة معالجة الفيديو في السحابة');
     }
@@ -403,7 +430,7 @@ export const adminMediaApi = {
     });
     let json: any = null;
     try {
-      json = await res.json();
+      json = await parseJsonResponse(res);
     } catch {
       throw new Error(`استجابة غير صالحة من خادم حفظ الفيديو (كود الحالة: ${res.status})`);
     }
@@ -767,7 +794,7 @@ export const adminMediaApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في حفظ رابط الوسيط');
     }
@@ -836,7 +863,7 @@ export const adminMediaApi = {
         headers: getAuthHeaders(user),
         body: JSON.stringify({ mediaId: mediaIdOrPublicId })
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success) return true;
       throw new Error(json.error || 'فشل في حذف الصورة');
     } catch (err: any) {
@@ -845,7 +872,7 @@ export const adminMediaApi = {
         method: 'DELETE',
         headers: getAuthHeaders(user)
       });
-      const jsonFallback = await resFallback.json();
+      const jsonFallback = await parseJsonResponse(resFallback);
       if (!jsonFallback.success) {
         throw new Error(jsonFallback.error || err?.message || 'فشل في حذف الصورة');
       }
@@ -863,7 +890,7 @@ export const adminMediaApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(updates)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث بيانات الصورة');
     }
@@ -878,7 +905,7 @@ export const adminMediaApi = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تعيين الصورة كصورة رئيسية');
     }
@@ -894,7 +921,7 @@ export const adminMediaApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في إعادة ترتيب المعرض');
     }
@@ -910,7 +937,7 @@ export const adminMediaApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إعادة تعيين الصورة');
     }
@@ -934,7 +961,7 @@ export const adminMediaApi = {
     const res = await fetch(`${API_BASE}/admin/media?${params.toString()}`, {
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في جلب وسائط المنصة');
     }
@@ -972,7 +999,7 @@ export const adminMediaApi = {
       headers: getAuthHeaders(userAuth),
       body: JSON.stringify(options)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل تعديل معرض الصور والوسائط');
     }
@@ -991,7 +1018,7 @@ export async function initiatePaymobPayment(
     headers: getAuthHeaders(user),
     body: JSON.stringify({ orderId, methodType })
   });
-  const json: ApiResponse<any> = await res.json();
+  const json: ApiResponse<any> = await parseJsonResponse(res);
   if (!json.success || !json.data) {
     throw new Error(json.error || 'تعذر بدء عملية الدفع عبر Paymob');
   }
@@ -1006,7 +1033,7 @@ export async function getPaymentStatus(
     credentials: 'include',
     headers: getAuthHeaders(user)
   });
-  const json: ApiResponse<any> = await res.json();
+  const json: ApiResponse<any> = await parseJsonResponse(res);
   return json.data || null;
 }
 
@@ -1084,7 +1111,7 @@ export const api = {
       cache: 'no-store'
     });
     if (!res.ok) return null;
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -1110,7 +1137,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في تقديم طلب انضمام الورشة');
     }
@@ -1322,7 +1349,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller-requests/status`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -1330,7 +1357,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/products`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product[]> = await res.json();
+    const json: ApiResponse<Product[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1341,7 +1368,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/community/sellers/${encodeURIComponent(sellerId)}/follow`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<SellerFollowState> = await res.json();
+    const json: ApiResponse<SellerFollowState> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر تحميل حالة المتابعة');
     return json.data;
   },
@@ -1351,7 +1378,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<SellerFollowState> = await res.json();
+    const json: ApiResponse<SellerFollowState> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر متابعة الورشة');
     return json.data;
   },
@@ -1361,21 +1388,21 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<SellerFollowState> = await res.json();
+    const json: ApiResponse<SellerFollowState> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر إلغاء متابعة الورشة');
     return json.data;
   },
 
   async getPaidPromotion(): Promise<PaidPromotion | null> {
     const res = await fetch(`${API_BASE}/community/promotion`);
-    const json: ApiResponse<PaidPromotion | null> = await res.json();
+    const json: ApiResponse<PaidPromotion | null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر تحميل مساحة الترويج');
     return json.data || null;
   },
 
   async getSellerPromotionRequest(user: { id: string; role: string }): Promise<PaidPromotionRequest | null> {
     const res = await fetch(`${API_BASE}/seller/promotion-request`, { headers: getAuthHeaders(user) });
-    const json: ApiResponse<PaidPromotionRequest | null> = await res.json();
+    const json: ApiResponse<PaidPromotionRequest | null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر تحميل طلب الاشتراك');
     return json.data || null;
   },
@@ -1397,7 +1424,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(body)
     });
-    const json: ApiResponse<PaidPromotionRequest> = await res.json();
+    const json: ApiResponse<PaidPromotionRequest> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر إرسال طلب الاشتراك');
     return json.data;
   },
@@ -1407,21 +1434,21 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<null> = await res.json();
+    const json: ApiResponse<null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر إلغاء الطلب');
   },
 
   async getAdminPromotionRequests(user: { id: string; role: string }, status?: string): Promise<PaidPromotionRequest[]> {
     const url = status ? `${API_BASE}/admin/paid-promotion-requests?status=${encodeURIComponent(status)}` : `${API_BASE}/admin/paid-promotion-requests`;
     const res = await fetch(url, { headers: getAuthHeaders(user) });
-    const json: ApiResponse<PaidPromotionRequest[]> = await res.json();
+    const json: ApiResponse<PaidPromotionRequest[]> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر تحميل طلبات الاشتراك');
     return json.data || [];
   },
 
   async getAdminPaidPromotion(user: { id: string; role: string }): Promise<PaidPromotion | null> {
     const res = await fetch(`${API_BASE}/admin/paid-promotion`, { headers: getAuthHeaders(user) });
-    const json: ApiResponse<PaidPromotion | null> = await res.json();
+    const json: ApiResponse<PaidPromotion | null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر تحميل مساحة الترشيح الحالية');
     return json.data || null;
   },
@@ -1442,7 +1469,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(details)
     });
-    const json: ApiResponse<PaidPromotionRequest> = await res.json();
+    const json: ApiResponse<PaidPromotionRequest> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر تفعيل مساحة الترويج');
     return json.data;
   },
@@ -1462,7 +1489,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(details)
     });
-    const json: ApiResponse<PaidPromotionRequest> = await res.json();
+    const json: ApiResponse<PaidPromotionRequest> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) throw new Error(json.error || 'تعذر تحديث مساحة الترشيح');
     return json.data;
   },
@@ -1472,7 +1499,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<null> = await res.json();
+    const json: ApiResponse<null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر إيقاف مساحة الترشيح');
   },
 
@@ -1482,13 +1509,13 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ reason })
     });
-    const json: ApiResponse<null> = await res.json();
+    const json: ApiResponse<null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) throw new Error(json.error || 'تعذر رفض طلب الاشتراك');
   },
 
   async getProductOfWeek(): Promise<Product | null> {
     const res = await fetch(`${API_BASE}/products/weekly`, { cache: 'no-store' });
-    const json: ApiResponse<Product | null> = await res.json();
+    const json: ApiResponse<Product | null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) {
       throw new Error(json.error || 'تعذر تحميل منتج الأسبوع');
     }
@@ -1505,7 +1532,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ ...productData, status })
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إضافة المنتج');
     }
@@ -1520,7 +1547,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إرسال المنتج للمراجعة');
     }
@@ -1537,7 +1564,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(updates)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث المنتج');
     }
@@ -1552,7 +1579,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return !!json.success;
   },
 
@@ -1572,7 +1599,7 @@ export const api = {
         productId
       })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفع الصورة إلى خدمة التخزين');
     }
@@ -1593,7 +1620,7 @@ export const api = {
         productId
       })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفع الصور إلى خدمة التخزين');
     }
@@ -1610,7 +1637,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/products/pending`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product[]> = await res.json();
+    const json: ApiResponse<Product[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1619,7 +1646,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/products${query}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product[]> = await res.json();
+    const json: ApiResponse<Product[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1628,7 +1655,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في اعتماد المنتج');
     }
@@ -1643,7 +1670,7 @@ export const api = {
       method: 'PUT',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديد منتج الأسبوع');
     }
@@ -1660,7 +1687,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ rejectionReason })
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفض المنتج');
     }
@@ -1683,7 +1710,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<AuditLog[]> = await res.json();
+    const json: ApiResponse<AuditLog[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1696,7 +1723,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف بند السجل');
     }
@@ -1711,7 +1738,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في مسح سجل العمليات');
     }
@@ -1755,7 +1782,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -1772,7 +1799,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ productId, quantity, selectedColor, customNote })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إضافة المنتج للسلة');
     }
@@ -1790,7 +1817,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ quantity })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث السلة');
     }
@@ -1806,7 +1833,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في حذف المنتج من السلة');
     }
@@ -1819,7 +1846,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data;
   },
 
@@ -1838,7 +1865,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ items })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -1867,7 +1894,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(orderData)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إتمام الطلب');
     }
@@ -1879,7 +1906,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1889,7 +1916,7 @@ export const api = {
       headers: getAuthHeaders(user)
     });
     if (!res.ok) return null;
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -1907,7 +1934,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ reason })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إلغاء الطلب');
     }
@@ -1918,7 +1945,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/orders`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -1933,7 +1960,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status, note })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث حالة الطلب');
     }
@@ -1953,7 +1980,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/orders${query}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     if (!json.success || !Array.isArray(json.data)) {
       throw new Error(json.error || 'فشل في جلب طلبات المنصة');
     }
@@ -1972,7 +1999,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status, paymentStatus, trackingNumber })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث بيانات الطلب');
     }
@@ -1990,7 +2017,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ adminNote })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تأكيد استلام الدفعة');
     }
@@ -2008,7 +2035,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ reason })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفض دفعة الطلب');
     }
@@ -2024,7 +2051,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف الطلب');
     }
@@ -2043,7 +2070,7 @@ export const api = {
   }> {
     try {
       const res = await fetch(`${API_BASE}/payment-config`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success && json.data) {
         return json.data;
       }
@@ -2066,7 +2093,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/settings/payment`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب إعدادات الدفع');
     }
@@ -2091,7 +2118,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث إعدادات الدفع');
     }
@@ -2103,7 +2130,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/shipping/config`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<ShippingConfig> = await res.json();
+    const json: ApiResponse<ShippingConfig> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب إعدادات الشحن');
     }
@@ -2119,7 +2146,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<ShippingConfig> = await res.json();
+    const json: ApiResponse<ShippingConfig> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في حفظ إعدادات الشحن');
     }
@@ -2129,7 +2156,7 @@ export const api = {
   // ==================== APPROVED SHIPPING COMPANIES & SHIPMENTS ====================
   async getApprovedShippingCompanies(): Promise<ShippingCompany[]> {
     const res = await fetch(`${API_BASE}/shipping/companies`);
-    const json: ApiResponse<ShippingCompany[]> = await res.json();
+    const json: ApiResponse<ShippingCompany[]> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب شركات الشحن المعتمدة');
     }
@@ -2140,7 +2167,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/shipping/admin/companies`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<ShippingCompany[]> = await res.json();
+    const json: ApiResponse<ShippingCompany[]> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب قائمة شركات الشحن');
     }
@@ -2159,7 +2186,7 @@ export const api = {
       },
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<ShippingCompany> = await res.json();
+    const json: ApiResponse<ShippingCompany> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر إضافة شركة الشحن');
     }
@@ -2179,7 +2206,7 @@ export const api = {
       },
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<ShippingCompany> = await res.json();
+    const json: ApiResponse<ShippingCompany> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر تحديث شركة الشحن');
     }
@@ -2221,7 +2248,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/shipping/seller/shipments${queryString}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Shipment[]> & { stats: any } = await res.json();
+    const json: ApiResponse<Shipment[]> & { stats: any } = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في جلب شحنات الورشة');
     }
@@ -2244,7 +2271,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/shipping/seller/ready-orders`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب الطلبات الجاهزة للشحن');
     }
@@ -2273,7 +2300,7 @@ export const api = {
       },
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<Shipment> = await res.json();
+    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر تسجيل بيانات الشحنة');
     }
@@ -2300,7 +2327,7 @@ export const api = {
       },
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<Shipment> = await res.json();
+    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر تحديث مسار الشحنة');
     }
@@ -2333,7 +2360,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/shipping/admin/shipments${queryString}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Shipment[]> & { stats: any } = await res.json();
+    const json: ApiResponse<Shipment[]> & { stats: any } = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في جلب شحنات المنصة');
     }
@@ -2370,7 +2397,7 @@ export const api = {
       },
       body: JSON.stringify(payload)
     });
-    const json: ApiResponse<Shipment> = await res.json();
+    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر تحديث الشحنة');
     }
@@ -2382,7 +2409,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/dashboard-stats`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -2393,7 +2420,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/analytics?period=${period}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -2401,7 +2428,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/inventory`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2416,7 +2443,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ newStock, reason })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث المخزون');
     }
@@ -2431,7 +2458,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/inventory/movements${query}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2444,7 +2471,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(updates)
     });
-    const json: ApiResponse<Seller> = await res.json();
+    const json: ApiResponse<Seller> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث بيانات المتجر');
     }
@@ -2465,7 +2492,7 @@ export const api = {
         folder: 'sellers'
       })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفع صورة الغلاف إلى خدمة التخزين');
     }
@@ -2475,7 +2502,7 @@ export const api = {
   // ==================== PHASE 4: REVIEWS ====================
   async getProductReviews(productId: string): Promise<Review[]> {
     const res = await fetch(`${API_BASE}/products/${productId}/reviews`);
-    const json: ApiResponse<Review[]> = await res.json();
+    const json: ApiResponse<Review[]> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !Array.isArray(json.data)) {
       throw new Error(json.error || 'تعذر تحميل التقييمات');
     }
@@ -2493,7 +2520,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ rating, comment })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إرسال التقييم');
     }
@@ -2502,7 +2529,7 @@ export const api = {
 
   async getSellerReviews(sellerId: string): Promise<Review[]> {
     const res = await fetch(`${API_BASE}/sellers/${encodeURIComponent(sellerId)}/reviews`);
-    const json: ApiResponse<Review[]> = await res.json();
+    const json: ApiResponse<Review[]> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !Array.isArray(json.data)) {
       throw new Error(json.error || 'تعذر تحميل تقييمات البائع');
     }
@@ -2517,7 +2544,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Review | null> = await res.json();
+    const json: ApiResponse<Review | null> = await parseJsonResponse(res);
     if (!res.ok || !json.success) {
       throw new Error(json.error || 'تعذر تحميل تقييمك للبائع');
     }
@@ -2536,7 +2563,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ rating, comment })
     });
-    const json: ApiResponse<Review> = await res.json();
+    const json: ApiResponse<Review> = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) {
       throw new Error(json.error || 'تعذر إرسال تقييم البائع');
     }
@@ -2556,7 +2583,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/reviews${query}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2571,7 +2598,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status, reason })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تعديل حالة التقييم');
     }
@@ -2585,7 +2612,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Review[]> = await res.json();
+    const json: ApiResponse<Review[]> = await parseJsonResponse(res);
     if (!json.success || !Array.isArray(json.data)) {
       throw new Error(json.error || 'تعذر تحميل تقييمات الورشة');
     }
@@ -2604,7 +2631,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status, reason })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تعديل حالة التقييم');
     }
@@ -2626,7 +2653,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ message })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إرسال الرد');
     }
@@ -2642,7 +2669,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف التقييم');
     }
@@ -2654,7 +2681,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/categories`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Category[]> = await res.json();
+    const json: ApiResponse<Category[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2664,7 +2691,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<Category> = await res.json();
+    const json: ApiResponse<Category> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إنشاء القسم');
     }
@@ -2681,7 +2708,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<Category> = await res.json();
+    const json: ApiResponse<Category> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث القسم');
     }
@@ -2693,7 +2720,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف القسم');
     }
@@ -2720,7 +2747,7 @@ export const api = {
     try {
       const res = await fetch(`${API_BASE}/craft-stories/${id}`);
       if (!res.ok) return null;
-      const json: ApiResponse<CraftStory> = await res.json();
+      const json: ApiResponse<CraftStory> = await parseJsonResponse(res);
       return json.data || null;
     } catch {
       return null;
@@ -2731,7 +2758,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/craft-stories`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<CraftStory[]> = await res.json();
+    const json: ApiResponse<CraftStory[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2744,7 +2771,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<CraftStory> = await res.json();
+    const json: ApiResponse<CraftStory> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إضافة قصة الصنعة');
     }
@@ -2761,7 +2788,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<CraftStory> = await res.json();
+    const json: ApiResponse<CraftStory> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث قصة الصنعة');
     }
@@ -2773,7 +2800,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف قصة الصنعة');
     }
@@ -2793,7 +2820,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/admin/sellers${query}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Seller[]> = await res.json();
+    const json: ApiResponse<Seller[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2808,7 +2835,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status, reason })
     });
-    const json: ApiResponse<Seller> = await res.json();
+    const json: ApiResponse<Seller> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث حالة البائع');
     }
@@ -2820,7 +2847,7 @@ export const api = {
       method: 'PATCH',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Seller> = await res.json();
+    const json: ApiResponse<Seller> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في اعتماد طلب البائع');
     }
@@ -2837,7 +2864,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ reason })
     });
-    const json: ApiResponse<Seller> = await res.json();
+    const json: ApiResponse<Seller> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفض طلب البائع');
     }
@@ -2854,7 +2881,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(updates)
     });
-    const json: ApiResponse<Seller> = await res.json();
+    const json: ApiResponse<Seller> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث بيانات وغلاف الورشة بواسطة الإدارة');
     }
@@ -2869,7 +2896,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف الورشة نهائياً من المنصة');
     }
@@ -2885,7 +2912,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(productData)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إضافة المنتج بواسطة الإدارة');
     }
@@ -2902,7 +2929,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(updates)
     });
-    const json: ApiResponse<Product> = await res.json();
+    const json: ApiResponse<Product> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تعديل بيانات المنتج بواسطة الإدارة');
     }
@@ -2917,7 +2944,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف المنتج بواسطة الإدارة');
     }
@@ -2928,7 +2955,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/seller/status`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -2949,7 +2976,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
-    const json: ApiResponse<{ user: any; token: string }> = await res.json();
+    const json = await parseJsonResponse<ApiResponse<{ user: any; token: string }>>(
+      res,
+      'فشل في تسجيل حساب الورشة'
+    );
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تسجيل حساب الورشة');
     }
@@ -2975,7 +3005,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -2987,7 +3017,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'تعذر جلب تفاصيل المستخدم');
     }
@@ -3003,7 +3033,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف حساب المستخدم');
     }
@@ -3020,7 +3050,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إنشاء حساب المستخدم');
     }
@@ -3038,7 +3068,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث بيانات المستخدم');
     }
@@ -3056,7 +3086,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ status })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في تغيير حالة الحساب');
     }
@@ -3074,7 +3104,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ newPassword })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في إعادة تعيين كلمة المرور');
     }
@@ -3090,7 +3120,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; message: string; emailHint?: string; error?: string }>(
+      res,
+      'فشل في إرسال طلب استعادة كلمة المرور'
+    );
     if (!json.success) {
       throw new Error(json.error || 'فشل في إرسال طلب استعادة كلمة المرور');
     }
@@ -3103,7 +3136,10 @@ export const api = {
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' }
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; valid: boolean; error?: string }>(
+      res,
+      'تعذر التحقق من رابط استعادة كلمة السر'
+    );
     return json;
   },
 
@@ -3118,7 +3154,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; message: string; error?: string }>(
+      res,
+      'فشل في إعادة تعيين كلمة السر'
+    );
     if (!json.success) {
       throw new Error(json.error || 'فشل في إعادة تعيين كلمة السر');
     }
@@ -3136,7 +3175,10 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword, newPassword })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; message: string; error?: string }>(
+      res,
+      'فشل في تغيير كلمة المرور'
+    );
     if (!json.success) {
       throw new Error(json.error || 'فشل في تغيير كلمة المرور');
     }
@@ -3150,7 +3192,10 @@ export const api = {
       credentials: 'include',
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' }
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; message: string; error?: string }>(
+      res,
+      'فشل تسجيل الخروج من كل الأجهزة'
+    );
     if (!json.success) {
       throw new Error(json.error || 'فشل تسجيل الخروج من كل الأجهزة');
     }
@@ -3167,7 +3212,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any[]> = await res.json();
+    const json: ApiResponse<any[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -3182,7 +3227,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ temporaryPassword })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في تعيين كلمة المرور المؤقتة');
     }
@@ -3204,7 +3249,7 @@ export const api = {
       headers: { ...getAuthHeaders(user), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في رفض الطلب');
     }
@@ -3219,7 +3264,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: identifier, email: identifier, password })
     });
-    const json: ApiResponse<{ user: any; token?: string }> = await res.json();
+    const json = await parseJsonResponse<ApiResponse<{ user: any; token?: string }>>(
+      res,
+      'فشل تسجيل الدخول'
+    );
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل تسجيل الدخول');
     }
@@ -3244,10 +3292,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
-    const json: ApiResponse<{ user: any; token?: string; isNewUser?: boolean }> & {
+    const json = await parseJsonResponse<ApiResponse<{ user: any; token?: string; isNewUser?: boolean }> & {
       googleProfile?: { name?: string; email?: string; picture?: string };
       isNewUser?: boolean;
-    } = await res.json();
+    }>(res, 'فشل تسجيل الدخول عبر Google');
 
     if (!json.success || !json.data) {
       const error: any = new Error(json.error || 'فشل تسجيل الدخول عبر Google');
@@ -3274,7 +3322,7 @@ export const api = {
         credentials: 'include',
         headers: getAuthHeaders()
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<{ success: boolean; message: string }>(res);
       return json;
     } catch {
       return { success: true, message: 'تم تسجيل الخروج بنجاح' };
@@ -3291,7 +3339,10 @@ export const api = {
       },
       body: JSON.stringify({ password })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse<{ success: boolean; message: string; error?: string }>(
+      res,
+      'فشل حذف الحساب نهائياً'
+    );
     if (!json.success) {
       throw new Error(json.error || 'فشل حذف الحساب نهائياً');
     }
@@ -3317,7 +3368,10 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
-    const json: ApiResponse<{ user: any; token?: string }> = await res.json();
+    const json = await parseJsonResponse<ApiResponse<{ user: any; token?: string }>>(
+      res,
+      'فشل إنشاء الحساب'
+    );
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل إنشاء الحساب');
     }
@@ -3347,7 +3401,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل تحديث البيانات الشخصية');
     }
@@ -3368,7 +3422,7 @@ export const api = {
         filename
       })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفع صورة الملف الشخصي');
     }
@@ -3387,7 +3441,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في حذف صورة الملف الشخصي');
     }
@@ -3403,7 +3457,7 @@ export const api = {
         headers: getAuthHeaders(user)
       });
       if (!res.ok) return [];
-      const json: ApiResponse<string[]> = await res.json();
+      const json: ApiResponse<string[]> = await parseJsonResponse(res);
       return Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -3420,7 +3474,7 @@ export const api = {
     if (!res.ok) {
       throw new Error(`Failed to toggle favorite on server: ${res.status}`);
     }
-    const json: ApiResponse<{ isFavorite: boolean; favorites: string[] }> = await res.json();
+    const json: ApiResponse<{ isFavorite: boolean; favorites: string[] }> = await parseJsonResponse(res);
     if (!json.success || !json.data || !Array.isArray(json.data.favorites)) {
       throw new Error(json.error || 'Invalid response from server');
     }
@@ -3437,7 +3491,7 @@ export const api = {
         headers: getAuthHeaders(user)
       });
       if (res.status === 401) return [];
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.data || [];
     } catch {
       return [];
@@ -3451,7 +3505,7 @@ export const api = {
         headers: getAuthHeaders(user)
       });
       if (res.status === 401) return 0;
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return typeof json.count === 'number' ? json.count : 0;
     } catch {
       return 0;
@@ -3468,7 +3522,7 @@ export const api = {
         credentials: 'include',
         headers: getAuthHeaders(user)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return Boolean(json.success);
     } catch {
       return false;
@@ -3486,7 +3540,7 @@ export const api = {
         credentials: 'include',
         headers: getAuthHeaders(user)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return Boolean(json.success);
     } catch {
       return false;
@@ -3503,7 +3557,7 @@ export const api = {
         credentials: 'include',
         headers: getAuthHeaders(user)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return Boolean(json.success);
     } catch {
       return false;
@@ -3517,7 +3571,7 @@ export const api = {
         credentials: 'include',
         headers: getAuthHeaders(user)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return Boolean(json.success);
     } catch {
       return false;
@@ -3552,7 +3606,7 @@ export const api = {
         },
         body: JSON.stringify(payload)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json;
     } catch (err: any) {
       return {
@@ -3569,7 +3623,7 @@ export const api = {
         headers: getAuthHeaders(user)
       });
       if (!res.ok) return [];
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.data || [];
     } catch {
       return [];
@@ -3582,7 +3636,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, subtotal })
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'كود الخصم غير صالح');
     }
@@ -3597,13 +3651,13 @@ export const api = {
     const query = params.toString() ? `?${params.toString()}` : '';
 
     const res = await fetch(`${API_BASE}/recommendations${query}`);
-    const json: ApiResponse<Product[]> = await res.json();
+    const json: ApiResponse<Product[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
   async getHealth(): Promise<{ status: string; database: string }> {
     const res = await fetch(`${API_BASE}/health`);
-    return res.json();
+    return parseJsonResponse(res);
   },
 
   // ==================== ADMIN DISCOUNTS MANAGEMENT ====================
@@ -3612,7 +3666,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<DiscountCoupon[]> = await res.json();
+    const json: ApiResponse<DiscountCoupon[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
@@ -3634,7 +3688,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<DiscountCoupon> = await res.json();
+    const json: ApiResponse<DiscountCoupon> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إنشاء كود الخصم');
     }
@@ -3652,7 +3706,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<DiscountCoupon> = await res.json();
+    const json: ApiResponse<DiscountCoupon> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تعديل كود الخصم');
     }
@@ -3668,7 +3722,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف كود الخصم');
     }
@@ -3684,7 +3738,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<DiscountCoupon> = await res.json();
+    const json: ApiResponse<DiscountCoupon> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تغيير حالة كود الخصم');
     }
@@ -3703,7 +3757,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إرسال طلب صرف المستحقات');
     }
@@ -3717,7 +3771,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<PayoutRequest[]> & { summary?: SellerPayoutSummary } = await res.json();
+    const json: ApiResponse<PayoutRequest[]> & { summary?: SellerPayoutSummary } = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في جلب طلبات صرف المستحقات');
     }
@@ -3742,7 +3796,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'طلب الصرف غير موجود');
     }
@@ -3758,7 +3812,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إلغاء طلب صرف المستحقات');
     }
@@ -3780,7 +3834,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<PayoutRequest[]> & { summary?: AdminPayoutSummary } = await res.json();
+    const json: ApiResponse<PayoutRequest[]> & { summary?: AdminPayoutSummary } = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في جلب طلبات صرف المستحقات');
     }
@@ -3806,7 +3860,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب تفاصيل طلب الصرف');
     }
@@ -3824,7 +3878,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ note })
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في الموافقة على طلب الصرف');
     }
@@ -3842,7 +3896,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ reason })
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في رفض طلب الصرف');
     }
@@ -3858,7 +3912,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث حالة الطلب إلى قيد التنفيذ');
     }
@@ -3882,7 +3936,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<PayoutRequest> = await res.json();
+    const json: ApiResponse<PayoutRequest> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تأكيد تحويل المبلغ وتسجيل الدفع');
     }
@@ -3910,13 +3964,13 @@ export const api = {
     const res = await fetch(`${API_BASE}/reels${queryStr}`, {
       credentials: 'include'
     });
-    const json: ApiResponse<CraftReel[]> = await res.json();
+    const json: ApiResponse<CraftReel[]> = await parseJsonResponse(res);
     return json.data || [];
   },
 
   async getReelById(id: string): Promise<CraftReel | null> {
     const res = await fetch(`${API_BASE}/reels/${id}`);
-    const json: ApiResponse<CraftReel> = await res.json();
+    const json: ApiResponse<CraftReel> = await parseJsonResponse(res);
     return json.data || null;
   },
 
@@ -3949,7 +4003,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'تعذر الحصول على ترخيص الرفع السحابي');
     }
@@ -4242,7 +4296,7 @@ export const api = {
         headers: getAuthHeaders(user),
         body: JSON.stringify({ publicId })
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.data || { exists: false, isReady: false };
     } catch {
       return { exists: false, isReady: false };
@@ -4280,7 +4334,7 @@ export const api = {
         headers: getAuthHeaders(user),
         body: JSON.stringify({ fileKey })
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return Boolean(json.success && json.deleted);
     } catch {
       return false;
@@ -4333,7 +4387,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<CraftReel> = await res.json();
+    const json: ApiResponse<CraftReel> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في حفظ مقطع الفيديو في قاعدة البيانات');
     }
@@ -4351,7 +4405,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<CraftReel> = await res.json();
+    const json: ApiResponse<CraftReel> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث مقطع الفيديو');
     }
@@ -4367,7 +4421,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في حذف مقطع الفيديو');
     }
@@ -4384,7 +4438,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ ids })
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.error || 'فشل في الحذف الجماعي لمقاطع الفيديو');
     }
@@ -4402,7 +4456,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(typeof isLiked === 'boolean' ? { isLiked } : {})
     });
-    const json = await res.json().catch(() => ({}));
+    const json = await parseJsonResponse(res).catch(() => ({}));
     if (!res.ok || !json.success) {
       const err = new Error(json.error || 'فشل في تحديث الإعجاب');
       (err as any).code = json.code || (res.status === 401 ? 'UNAUTHORIZED' : 'ERROR');
@@ -4422,7 +4476,7 @@ export const api = {
         headers: getAuthHeaders(user)
       });
       if (!res.ok) return [];
-      const json = await res.json().catch(() => ({}));
+      const json = await parseJsonResponse(res).catch(() => ({}));
       return Array.isArray(json.likedReelIds) ? json.likedReelIds : [];
     } catch {
       return [];
@@ -4433,7 +4487,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/reels/${id}/view`, {
       method: 'POST'
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     return json.viewsCount || 0;
   },
 
@@ -4441,7 +4495,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/reels/${id}/share`, {
       method: 'POST'
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     return json.sharesCount || 0;
   },
 
@@ -4454,7 +4508,7 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(commentData)
     });
-    const json: ApiResponse<CraftReelComment> = await res.json();
+    const json: ApiResponse<CraftReelComment> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في إضافة التعليق');
     }
@@ -4468,7 +4522,7 @@ export const api = {
       const res = await fetch(`${API_BASE}/chat/unread-count`, {
         headers: getAuthHeaders(user)
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.unreadCount || 0;
     } catch {
       return 0;
@@ -4479,7 +4533,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/chat/conversations`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Conversation[]> = await res.json();
+    const json: ApiResponse<Conversation[]> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحميل المحادثات');
     }
@@ -4495,7 +4549,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: ApiResponse<Conversation> = await res.json();
+    const json: ApiResponse<Conversation> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.message || json.error || 'فشل في فتح المحادثة');
     }
@@ -4509,7 +4563,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/chat/conversations/${id}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<Conversation> = await res.json();
+    const json: ApiResponse<Conversation> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب المحادثة');
     }
@@ -4528,7 +4582,7 @@ export const api = {
     const res = await fetch(`${API_BASE}/chat/conversations/${conversationId}/messages?${query.toString()}`, {
       headers: getAuthHeaders(user)
     });
-    const json: ApiResponse<ChatMessage[]> = await res.json();
+    const json: ApiResponse<ChatMessage[]> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في جلب الرسائل');
     }
@@ -4545,7 +4599,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.message || json.error || 'فشل في إرسال الرسالة');
     }
@@ -4563,7 +4617,7 @@ export const api = {
       method: 'PATCH',
       headers: getAuthHeaders(user)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     return json.readCount || 0;
   },
 
@@ -4575,7 +4629,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.message || json.error || 'فشل في حذف المحادثة');
     }
@@ -4589,7 +4643,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.message || json.error || 'فشل في مسح جميع المحادثات');
     }
@@ -4604,7 +4658,7 @@ export const api = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.message || json.error || 'فشل في حذف الرسالة');
     }
@@ -4619,7 +4673,7 @@ export const api = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success) {
       throw new Error(json.message || json.error || 'فشل في تفريغ المحادثة');
     }
@@ -4636,7 +4690,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ status })
     });
-    const json: any = await res.json();
+    const json: any = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.message || json.error || 'فشل في تحديث حالة المحادثة');
     }
@@ -4651,7 +4705,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || 'فشل إرسال البلاغ');
     return json;
   },
@@ -4673,7 +4727,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || 'فشل جلب البلاغات');
     return json.data || [];
   },
@@ -4693,7 +4747,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || 'تعذر جلب بلاغات الإدارة');
     return json.data || [];
   },
@@ -4709,7 +4763,7 @@ export const api = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(data)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || 'فشل تحديث البلاغ');
     return json;
   },
@@ -4720,7 +4774,7 @@ export const api = {
       credentials: 'include',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || 'فشل حذف البلاغ');
     return json;
   },
@@ -4800,7 +4854,7 @@ export const wahApi = {
     if (cached && !forceRefresh) return cached;
     try {
       const res = await fetch(`${API_BASE}/wah/governorates`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       const list = json.success && Array.isArray(json.data) ? json.data : [];
       if (list.length > 0) {
         setClientCache('govs_all', list);
@@ -4818,7 +4872,7 @@ export const wahApi = {
       const cached = getClientCache<WahGovernorate>(`gov_${cleanSlug}`, 300000);
       if (cached && !forceRefresh) return cached;
       const res = await fetch(`${API_BASE}/wah/governorates/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       const data = json.success && json.data ? json.data : null;
       if (data) {
         setClientCache(`gov_${cleanSlug}`, data);
@@ -4836,7 +4890,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(gov)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ المحافظة');
     clientWahCache.clear();
     return json.data;
@@ -4855,7 +4909,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(governorate)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) {
       throw new Error(json.message || json.error || 'فشل تحديث بيانات المحافظة');
     }
@@ -4875,7 +4929,7 @@ export const wahApi = {
       if (params?.category) query.set('category', params.category);
       if (params?.status) query.set('status', params.status);
       const res = await fetch(`${API_BASE}/wah/places?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       const list = json.success && Array.isArray(json.data) ? json.data : [];
       if (list.length > 0) {
         setClientCache(key, list);
@@ -4893,7 +4947,7 @@ export const wahApi = {
       const cached = getClientCache<HeritagePlace>(`place_${cleanSlug}`, 300000);
       if (cached && !forceRefresh) return cached;
       const res = await fetch(`${API_BASE}/wah/places/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       const data = json.success && json.data ? json.data : null;
       if (data) {
         setClientCache(`place_${cleanSlug}`, data);
@@ -4911,7 +4965,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(place)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ المعلم التراثي');
     clientWahCache.clear();
     return json.data;
@@ -4923,7 +4977,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(place)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل تحديث المعلم التراثي');
     clientWahCache.clear();
     return json.data;
@@ -4935,7 +4989,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(partial)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل التعديل الجزئي للمعلم');
     clientWahCache.clear();
     return json.data;
@@ -4946,7 +5000,7 @@ export const wahApi = {
       method: 'POST',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل ترحيل مخطط المعالم');
     clientWahCache.clear();
     return json.stats;
@@ -4960,7 +5014,7 @@ export const wahApi = {
       if (params?.governorateId) query.set('governorate', params.governorateId);
       if (params?.status) query.set('status', params.status);
       const res = await fetch(`${API_BASE}/wah/crafts?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -4976,7 +5030,7 @@ export const wahApi = {
       const cleanSlug = sanitizeWahSlug(slug);
       if (!cleanSlug) return null;
       const res = await fetch(`${API_BASE}/wah/crafts/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -4989,7 +5043,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(craft)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ الحرفة');
     return json.data;
   },
@@ -5003,7 +5057,7 @@ export const wahApi = {
       if (params?.category) query.set('category', params.category);
       if (params?.status) query.set('status', params.status);
       const res = await fetch(`${API_BASE}/wah/stories?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5015,7 +5069,7 @@ export const wahApi = {
       const cleanSlug = sanitizeWahSlug(slug);
       if (!cleanSlug) return null;
       const res = await fetch(`${API_BASE}/wah/stories/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -5028,7 +5082,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(story)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ القصة');
     return json.data;
   },
@@ -5051,7 +5105,7 @@ export const wahApi = {
           Pragma: 'no-cache'
         }
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (Array.isArray(json)) return json;
       if (json && Array.isArray(json.data)) return json.data;
       if (json?.success && Array.isArray(json.data)) return json.data;
@@ -5072,7 +5126,7 @@ export const wahApi = {
           Pragma: 'no-cache'
         }
       });
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -5085,7 +5139,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(person)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ بيانات الشخصية');
     return json.data;
   },
@@ -5096,7 +5150,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(person)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!res.ok || !json.success || !json.data) {
       throw new Error(json.message || json.error || 'فشل تحديث بيانات الشخصية');
     }
@@ -5110,7 +5164,7 @@ export const wahApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(person)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل إضافة الشخصية');
     return json.data;
   },
@@ -5123,7 +5177,7 @@ export const wahApi = {
       if (params?.governorateId) query.set('governorate', params.governorateId);
       if (params?.status) query.set('status', params.status);
       const res = await fetch(`${API_BASE}/wah/food?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5139,7 +5193,7 @@ export const wahApi = {
       const cleanSlug = sanitizeWahSlug(slug);
       if (!cleanSlug) return null;
       const res = await fetch(`${API_BASE}/wah/food/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -5152,7 +5206,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(food)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ الوصفة');
     return json.data;
   },
@@ -5166,7 +5220,7 @@ export const wahApi = {
       if (params?.category) query.set('category', params.category);
       if (params?.status) query.set('status', params.status);
       const res = await fetch(`${API_BASE}/wah/events?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5178,7 +5232,7 @@ export const wahApi = {
       const cleanSlug = sanitizeWahSlug(slug);
       if (!cleanSlug) return null;
       const res = await fetch(`${API_BASE}/wah/events/${encodeURIComponent(cleanSlug)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -5191,7 +5245,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(event)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.message || 'فشل حفظ الفعالية');
     return json.data;
   },
@@ -5203,7 +5257,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(event)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) {
       // Fallback to saveEvent if PUT failed
       return this.saveEvent({ ...event, id }, user);
@@ -5215,7 +5269,7 @@ export const wahApi = {
   async getMapData(): Promise<MapGovernorateData[]> {
     try {
       const res = await fetch(`${API_BASE}/wah/map`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success) {
         if (Array.isArray(json.data)) return json.data;
         if (Array.isArray(json.governorates)) return json.governorates;
@@ -5237,7 +5291,7 @@ export const wahApi = {
     }
     try {
       const res = await fetch(`${API_BASE}/wah/map`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       if (json.success) {
         const governorates = Array.isArray(json.governorates)
           ? json.governorates
@@ -5313,7 +5367,7 @@ export const wahApi = {
       },
       body: JSON.stringify({ entityType, id, lat, lng, isFeatured })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل تحديث إحداثيات الخريطة');
     return json;
   },
@@ -5323,7 +5377,7 @@ export const wahApi = {
     if (!query || query.trim().length < 2) return [];
     try {
       const res = await fetch(`${API_BASE}/wah/search?q=${encodeURIComponent(query.trim())}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5338,7 +5392,7 @@ export const wahApi = {
   async getStats(): Promise<Record<string, number>> {
     try {
       const res = await fetch(`${API_BASE}/wah/stats`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : {};
     } catch {
       return {};
@@ -5354,7 +5408,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف المحافظة');
     return json;
   },
@@ -5366,7 +5420,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف المعلم التراثي');
     return json;
   },
@@ -5380,7 +5434,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف الحرفة');
     return json;
   },
@@ -5392,7 +5446,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف القصة');
     return json;
   },
@@ -5404,7 +5458,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف بيانات الشخصية');
     return json;
   },
@@ -5416,7 +5470,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف الوصفة');
     return json;
   },
@@ -5428,7 +5482,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف الفعالية');
     return json;
   },
@@ -5438,7 +5492,7 @@ export const wahApi = {
     try {
       const url = governorateId ? `${API_BASE}/wah/cities?governorateId=${governorateId}` : `${API_BASE}/wah/cities`;
       const res = await fetch(url);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5451,7 +5505,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(city)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حفظ المدينة');
     return json.data;
   },
@@ -5461,7 +5515,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف المدينة');
     return json;
   },
@@ -5472,7 +5526,7 @@ export const wahApi = {
       if (params?.governorateId) query.set('governorateId', params.governorateId);
       if (params?.cityId) query.set('cityId', params.cityId);
       const res = await fetch(`${API_BASE}/wah/villages?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5485,7 +5539,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(village)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حفظ القرية');
     return json.data;
   },
@@ -5495,7 +5549,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف القرية');
     return json;
   },
@@ -5507,7 +5561,7 @@ export const wahApi = {
       if (params?.governorate) query.set('governorate', params.governorate);
       if (params?.category) query.set('category', params.category);
       const res = await fetch(`${API_BASE}/wah/traditions?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5520,7 +5574,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(tradition)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حفظ التقليد');
     return json.data;
   },
@@ -5530,7 +5584,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف التقليد');
     return json;
   },
@@ -5548,7 +5602,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify({ entityType, id, status, rejectionReason })
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل تعديل حالة الاعتماد');
     return json;
   },
@@ -5556,7 +5610,7 @@ export const wahApi = {
   // 15. Platform Settings
   async getPlatformSettings(): Promise<any> {
     const res = await fetch(`${API_BASE}/wah/settings`, { cache: 'no-store' });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!res.ok || !json.success) {
       throw new Error(json.error || 'فشل تحميل إعدادات المنصة');
     }
@@ -5569,7 +5623,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(settings)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حفظ إعدادات المنصة');
     return json.data;
   },
@@ -5577,7 +5631,7 @@ export const wahApi = {
   // 16. Governorate-Centric CMS Dashboard
   async getGovernorateDashboard(slugOrId: string): Promise<GovernorateDashboardStats> {
     const res = await fetch(`${API_BASE}/wah/governorates/${slugOrId}/dashboard`);
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل جلب إحصائيات لوحة إدارة المحافظة');
     }
@@ -5594,7 +5648,7 @@ export const wahApi = {
       if (params?.category) query.set('category', params.category);
       if (params?.search) query.set('search', params.search);
       const res = await fetch(`${API_BASE}/wah/seasons?${query.toString()}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && Array.isArray(json.data) ? json.data : [];
     } catch {
       return [];
@@ -5604,7 +5658,7 @@ export const wahApi = {
   async getSeason(id: string): Promise<WahSeason | null> {
     try {
       const res = await fetch(`${API_BASE}/wah/seasons/${id}`);
-      const json = await res.json();
+      const json = await parseJsonResponse(res);
       return json.success && json.data ? json.data : null;
     } catch {
       return null;
@@ -5621,7 +5675,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(season)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حفظ بيانات الموسم');
     return json.data;
   },
@@ -5631,7 +5685,7 @@ export const wahApi = {
       method: 'DELETE',
       headers: getAuthHeaders(user)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل حذف الموسم');
     return json;
   },
@@ -5643,7 +5697,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل تنفيذ الإجراء المجمع');
     return json;
   },
@@ -5655,7 +5709,7 @@ export const wahApi = {
       headers: getAuthHeaders(user),
       body: JSON.stringify(payload)
     });
-    const json = await res.json();
+    const json = await parseJsonResponse(res);
     if (!json.success) throw new Error(json.error || json.message || 'فشل تحديث الرابط التراثي');
     return json;
   },
