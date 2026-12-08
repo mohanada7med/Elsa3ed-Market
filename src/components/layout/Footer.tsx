@@ -1,6 +1,7 @@
 import React from 'react';
 import { PAGE_ROUTES, useApp } from '../../context/AppContext';
 import type { ActivePage } from '../../types';
+import { toArabicDigits } from '../../utils/arabicNumbers';
 import {
   Sparkles,
   ShieldCheck,
@@ -465,7 +466,7 @@ export const Footer: React.FC = () => {
         <div className="mt-7 sm:mt-16 pt-5 sm:pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-5 text-center md:text-right">
           <div className="flex flex-col sm:flex-row items-center gap-3 text-xs text-white/60">
             <p className="font-medium tracking-wide">
-              كل الحقوق محفوظة © {new Date().getFullYear()} —{' '}
+              كل الحقوق محفوظة © {toArabicDigits(new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Africa/Cairo' }).format(new Date()))} —{' '}
               <span className="text-white hover:text-primary dark:text-primary-hover font-bold cursor-pointer transition-colors duration-200">
                 مهند أحمد
               </span>{' '}

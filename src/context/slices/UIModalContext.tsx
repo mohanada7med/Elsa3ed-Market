@@ -73,16 +73,20 @@ const UIModalContext = createContext<UIModalContextType | null>(null);
 
 export const UIModalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Theme State
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
+  const [theme, setThemeState] = useState<ThemeMode>('light');
+
+  useEffect(() => {
     try {
       const savedTheme = localStorage.getItem('elsa3ed_theme') as ThemeMode;
-      if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
-      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        return 'dark';
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setThemeState(savedTheme);
+        return;
+      }
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setThemeState('dark');
       }
     } catch { }
-    return 'light';
-  });
+  }, []);
 
   const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme);
@@ -178,21 +182,24 @@ export const UIModalProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   // Intro Video
-  const [showIntroVideo, setShowIntroVideo] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+  const [showIntroVideo, setShowIntroVideo] = useState<boolean>(false);
+
+  useEffect(() => {
     const path = window.location.pathname.replace(/\/+$/, '') || '/';
     const params = new URLSearchParams(window.location.search);
     const hash = window.location.hash;
-    return (
+    const shouldShow =
       path === '/film' ||
       params.get('intro') === 'true' ||
       params.get('intro') === '1' ||
       params.get('film') === 'true' ||
       params.get('film') === '1' ||
       hash === '#intro' ||
-      hash === '#film'
-    );
-  });
+      hash === '#film';
+    if (shouldShow) {
+      setShowIntroVideo(true);
+    }
+  }, []);
 
   const dismissIntroVideo = useCallback(() => {
     setShowIntroVideo(false);

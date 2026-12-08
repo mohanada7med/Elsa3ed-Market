@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   motion,
   AnimatePresence,
@@ -270,26 +270,8 @@ export const UpperEgyptMapPage: React.FC = () => {
     }
   };
 
-  const getInitialPayload = () => {
-    try {
-      const cached = wahApi.getCachedMapPayload();
-      if (cached?.governorates && cached.governorates.length > 0) return cached;
-      const stored = sessionStorage.getItem('wah_map_payload');
-      if (stored) return JSON.parse(stored);
-    } catch { }
-    return null;
-  };
-
-  const initialPayload = useMemo(() => getInitialPayload(), []);
-
-  const [governorates, setGovernorates] = useState<MapGovernorateData[]>(() => {
-    const rawGovs = initialPayload?.governorates || [];
-    return sortGovernoratesGeographically(rawGovs);
-  });
-
-  const [markers, setMarkers] = useState<MapMarkerItem[]>(
-    () => initialPayload?.markers || []
-  );
+  const [governorates, setGovernorates] = useState<MapGovernorateData[]>([]);
+  const [markers, setMarkers] = useState<MapMarkerItem[]>([]);
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -300,16 +282,25 @@ export const UpperEgyptMapPage: React.FC = () => {
   const [selectedRegionFilter, setSelectedRegionFilter] = useState('الكل');
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
 
-  // الأختام اللي اتجمعت (متخزنة في المتصفح)
-  const [visited, setVisited] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(VISITED_KEY) || '{}');
-    } catch {
-      return {};
-    }
-  });
+  // الأختام اللي اتجمعت (متخزنة في المتصفح — تُقرأ بعد mount لتفادي اختلاف SSR)
+  const [visited, setVisited] = useState<Record<string, string>>({});
+  const visitedHydratedRef = useRef(false);
 
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem(VISITED_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          setVisited(parsed);
+        }
+      }
+    } catch { }
+    visitedHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!visitedHydratedRef.current) return;
     try {
       localStorage.setItem(VISITED_KEY, JSON.stringify(visited));
     } catch { }
@@ -326,18 +317,34 @@ export const UpperEgyptMapPage: React.FC = () => {
 
     const loadAndPreloadAll = async () => {
       try {
-        let currentGovs = governorates;
-        let currentMarkers = markers;
+        let currentGovs: MapGovernorateData[] = [];
+        let currentMarkers: MapMarkerItem[] = [];
+
+        try {
+          const cached = wahApi.getCachedMapPayload();
+          const storedPayload =
+            cached?.governorates && cached.governorates.length > 0
+              ? cached
+              : JSON.parse(sessionStorage.getItem('wah_map_payload') || 'null');
+          if (Array.isArray(storedPayload?.governorates) && storedPayload.governorates.length > 0) {
+            currentGovs = sortGovernoratesGeographically(storedPayload.governorates);
+            currentMarkers = Array.isArray(storedPayload?.markers) ? storedPayload.markers : [];
+            if (isMounted) {
+              setGovernorates(currentGovs);
+              setMarkers(currentMarkers);
+            }
+          }
+        } catch { }
 
         if (!currentGovs.length) {
           const payload = await wahApi.getFullMapPayload();
           if (Array.isArray(payload?.governorates)) {
             currentGovs = sortGovernoratesGeographically(payload.governorates);
-            setGovernorates(currentGovs);
+            if (isMounted) setGovernorates(currentGovs);
           }
           if (Array.isArray(payload?.markers)) {
             currentMarkers = payload.markers;
-            setMarkers(currentMarkers);
+            if (isMounted) setMarkers(currentMarkers);
           }
           try {
             sessionStorage.setItem('wah_map_payload', JSON.stringify(payload));

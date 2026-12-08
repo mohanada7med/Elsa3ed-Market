@@ -372,7 +372,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 dark:border-white/5 pb-2.5">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-black text-primary dark:text-amber-400">
-                        طلب #{order.orderNumber || order.id.slice(-6)}
+                        طلب <span data-western-digits="true" dir="ltr">#{order.orderNumber || order.id.slice(-6)}</span>
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         order.status === 'delivered'

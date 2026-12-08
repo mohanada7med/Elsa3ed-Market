@@ -90,10 +90,14 @@ export const ReelItem: React.FC<ReelItemProps> = ({
   const viewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const isMobileScreen =
-    typeof window !== 'undefined'
-      ? window.innerWidth <= 768
-      : false;
+  const [isMobileScreen, setIsMobileScreen] = useState(false);
+
+  useEffect(() => {
+    const updateScreen = () => setIsMobileScreen(window.innerWidth <= 768);
+    updateScreen();
+    window.addEventListener('resize', updateScreen);
+    return () => window.removeEventListener('resize', updateScreen);
+  }, []);
 
   const safeVideoUrl = useMemo(
     () =>

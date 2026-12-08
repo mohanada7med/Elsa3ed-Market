@@ -639,10 +639,10 @@ export const DialectDictionaryPage: React.FC = () => {
 جبت ${score} من ${questions.length} (${result.title}).
 جرّب الاختبار وشوف هتعرف تجيب كام:`;
 
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const getShareUrl = () => (typeof window !== 'undefined' ? window.location.href : '');
 
   const shareWhatsAppMessage = () => {
-    const text = `${shareText}\n${shareUrl}`;
+    const text = `${shareText}\n${getShareUrl()}`;
     window.open(
       `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`,
       '_blank',
@@ -653,12 +653,13 @@ export const DialectDictionaryPage: React.FC = () => {
 
 
   const handleNativeShare = async () => {
+    const url = getShareUrl();
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'اختبار كلام الصعايدة | وه',
           text: shareText,
-          url: shareUrl,
+          url,
         });
       } catch {
         // تم إلغاء المشاركة
@@ -670,7 +671,7 @@ export const DialectDictionaryPage: React.FC = () => {
 
   const copyResult = async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      await navigator.clipboard.writeText(`${shareText}\n${getShareUrl()}`);
       setCopied(true);
       window.setTimeout(() => {
         setCopied(false);

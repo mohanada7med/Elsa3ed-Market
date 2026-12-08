@@ -443,7 +443,7 @@ export const AdminReportsManager: React.FC<AdminReportsManagerProps> = ({ onTick
                 {/* Top Row: Meta Info & Status Badges */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 dark:border-white/5 pb-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-black font-black text-xs bg-black/5 dark:bg-white/10 px-2.5 py-1 rounded-lg text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
+                    <span data-western-digits="true" dir="ltr" className="font-black font-black text-xs bg-black/5 dark:bg-white/10 px-2.5 py-1 rounded-lg text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
                       #{ticket.ticketNumber}
                     </span>
 
@@ -637,10 +637,10 @@ export const AdminReportsManager: React.FC<AdminReportsManagerProps> = ({ onTick
                 </div>
                 <div>
                   <h3 className="font-bold text-base text-espresso dark:text-cream">
-                    الرد على التذكرة #{selectedTicket.ticketNumber}
+                    الرد على التذكرة <span data-western-digits="true" dir="ltr">#{selectedTicket.ticketNumber}</span>
                   </h3>
                   <p className="text-xs text-black/60 dark:text-white/60">
-                    الشاكي: {selectedTicket.userName} ({selectedTicket.userPhone})
+                    الشاكي: {selectedTicket.userName} (<span data-western-digits="true" dir="ltr">{selectedTicket.userPhone}</span>)
                   </p>
                 </div>
               </div>

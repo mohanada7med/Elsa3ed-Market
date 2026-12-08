@@ -309,7 +309,7 @@ export const HelpAndContactPage: React.FC = () => {
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-black/5 dark:border-white/10 flex items-center justify-between text-xs font-bold text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
-              <span dir="ltr">+20 115 896 9931</span>
+              <span data-western-digits="true" dir="ltr">+20 115 896 9931</span>
               <Phone className="w-3.5 h-3.5" />
             </div>
           </a>

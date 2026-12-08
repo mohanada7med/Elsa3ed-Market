@@ -60,12 +60,20 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   addToast,
 }) => {
   // Browser Push State
-  const [browserNotificationPermission, setBrowserNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() => {
-    return browserNotificationService.getPermission();
+  const [browserNotificationPermission, setBrowserNotificationPermission] = useState<NotificationPermission | 'unsupported'>('unsupported');
+  const [browserNotificationSettings, setBrowserNotificationSettingsState] = useState<BrowserNotificationSettings>({
+    enabled: true,
+    soundEnabled: true,
+    notifyOrders: true,
+    notifyMessages: true,
+    notifyStock: true,
+    notifySystem: true,
   });
-  const [browserNotificationSettings, setBrowserNotificationSettingsState] = useState<BrowserNotificationSettings>(() => {
-    return browserNotificationService.getSettings();
-  });
+
+  useEffect(() => {
+    setBrowserNotificationPermission(browserNotificationService.getPermission());
+    setBrowserNotificationSettingsState(browserNotificationService.getSettings());
+  }, []);
 
   const updateBrowserNotificationSettings = useCallback((partial: Partial<BrowserNotificationSettings>) => {
     const updated = browserNotificationService.updateSettings(partial);

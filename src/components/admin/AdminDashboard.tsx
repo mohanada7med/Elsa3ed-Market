@@ -1482,15 +1482,14 @@ export const AdminDashboard: React.FC = () => {
   const [navSearchQuery, setNavSearchQuery] = useState('');
 
   type AdminLayoutMode = 'sidebar' | 'compact-rail' | 'full-hub' | 'bento';
-  const [layoutMode, setLayoutMode] = useState<AdminLayoutMode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('wah_admin_layout_mode');
-      if (saved === 'sidebar' || saved === 'compact-rail' || saved === 'full-hub') {
-        return saved;
-      }
+  const [layoutMode, setLayoutMode] = useState<AdminLayoutMode>('sidebar');
+
+  useEffect(() => {
+    const saved = localStorage.getItem('wah_admin_layout_mode');
+    if (saved === 'sidebar' || saved === 'compact-rail' || saved === 'full-hub') {
+      setLayoutMode(saved);
     }
-    return 'sidebar';
-  });
+  }, []);
 
   const handleLayoutChange = (mode: AdminLayoutMode) => {
     setLayoutMode(mode);
@@ -4144,9 +4143,9 @@ export const AdminDashboard: React.FC = () => {
                             {/* Details & Specs */}
                             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-black/60 dark:text-white/60">
                               <span>صاحب الورشة: <strong className="text-foreground">{s.name}</strong></span>
-                              <span>كود الحساب: <strong className="text-foreground font-black text-[11px]">{s.userId || s.id}</strong></span>
+                              <span>كود الحساب: <strong data-western-digits="true" dir="ltr" className="text-foreground font-black text-[11px]">{s.userId || s.id}</strong></span>
                               <span>الحرفة: <strong className="text-foreground">{s.specialty || 'مشغولات تراثية'}</strong></span>
-                              <span>الهاتف: <strong className="text-foreground font-black">{s.phone}</strong></span>
+                              <span>الهاتف: <strong data-western-digits="true" dir="ltr" className="text-foreground font-black">{s.phone}</strong></span>
                               {s.email && <span>البريد: <strong className="text-foreground">{s.email}</strong></span>}
                               {s.createdAt && <span>تاريخ التقديم: <strong className="text-foreground">{s.createdAt.split('T')[0]}</strong></span>}
                             </div>
@@ -4355,12 +4354,12 @@ export const AdminDashboard: React.FC = () => {
                           return (
                             <tr key={ord.id} className={`hover:bg-black/5 dark:bg-cream/5 ${isPendingVerification ? 'bg-amber-50/40' : ''}`}>
                               <td className="py-3 px-4 font-black font-bold text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
-                                #{ord.orderNumber || ord.id}
+                                <span data-western-digits="true" dir="ltr">#{ord.orderNumber || ord.id}</span>
                               </td>
                               <td className="py-3 px-4 font-bold text-foreground">
                                 {ord.shippingAddress?.fullName || (ord.shippingAddress as any)?.buyerName || ord.buyerName}
                                 <span className="block text-[10px] text-gray-500 font-normal">
-                                  {ord.shippingAddress?.phone || (ord.shippingAddress as any)?.buyerPhone || ord.buyerPhone} • {ord.shippingAddress?.governorate || 'المحافظة'}
+                                  <span data-western-digits="true" dir="ltr">{ord.shippingAddress?.phone || (ord.shippingAddress as any)?.buyerPhone || ord.buyerPhone}</span> • {ord.shippingAddress?.governorate || 'المحافظة'}
                                 </span>
                               </td>
                               <td className="py-3 px-4 font-bold">
@@ -4390,7 +4389,7 @@ export const AdminDashboard: React.FC = () => {
                                 {ord.paymentReference ? (
                                   <div className="bg-black/5 dark:bg-cream/5 p-1.5 rounded border border-border text-[11px] font-black text-gray-800">
                                     <span className="text-[10px] text-gray-500 block">رقم التحويل / الحساب:</span>
-                                    {ord.paymentReference}
+                                    <span data-western-digits="true" dir="ltr">{ord.paymentReference}</span>
                                   </div>
                                 ) : (
                                   <span className="text-[10px] text-gray-400">مش متسجل</span>
@@ -4424,7 +4423,7 @@ export const AdminDashboard: React.FC = () => {
                                   <div className="flex flex-col gap-1">
                                     <span className="px-2 py-0.5 rounded-md font-black text-[10px] font-bold bg-black/5 dark:bg-white/5 text-gray-800 dark:text-gray-200 border border-black/10 dark:border-white/10 inline-flex items-center gap-1 w-fit">
                                       <Truck className="w-3 h-3 text-primary dark:text-primary-hover" />
-                                      <span>{ord.shippingProvider ? `${ord.shippingProvider}: ` : ''}{ord.trackingNumber}</span>
+                                      <span>{ord.shippingProvider ? `${ord.shippingProvider}: ` : ''}<span data-western-digits="true" dir="ltr">{ord.trackingNumber}</span></span>
                                     </span>
                                     <div className="flex items-center gap-1.5 text-[10px] font-bold">
                                       <button
@@ -6462,6 +6461,7 @@ export const AdminDashboard: React.FC = () => {
 
                     <span
                       dir={item.ltr ? 'ltr' : undefined}
+                      data-western-digits={item.ltr ? 'true' : undefined}
                       className={`block font-bold break-words
                 text-foreground
                 ${item.mono ? 'font-black' : ''}`}
@@ -7952,7 +7952,7 @@ export const AdminDashboard: React.FC = () => {
                   <div>
                     <h3 className="font-bold text-base">تتبع مسار الشحنة</h3>
                     <span className="text-xs text-black/60 dark:text-white/60 font-black">
-                      الطلب #{trackingModalOrder.orderNumber}
+                      الطلب <span data-western-digits="true" dir="ltr">#{trackingModalOrder.orderNumber}</span>
                     </span>
                   </div>
                 </div>
@@ -7970,7 +7970,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex items-center justify-between">
                   <div>
                     <span className="text-[10px] text-amber-800 dark:text-amber-300 font-bold block">مرجع الشحنة (Reference):</span>
-                    <span className="font-black text-base font-black text-amber-950 dark:text-amber-100">
+                    <span data-western-digits={trackingModalOrder.trackingNumber ? 'true' : undefined} dir={trackingModalOrder.trackingNumber ? 'ltr' : undefined} className="font-black text-base font-black text-amber-950 dark:text-amber-100 inline-block">
                       {trackingModalOrder.trackingNumber || 'غير متوفر'}
                     </span>
                     <span className="text-[11px] font-bold text-gray-500 block mt-0.5">
@@ -8023,7 +8023,7 @@ export const AdminDashboard: React.FC = () => {
                   <div className="font-bold text-foreground">
                     {trackingModalOrder.shippingAddress?.fullName || trackingModalOrder.buyerName}
                     <span className="text-gray-500 font-normal mr-2">
-                      ({trackingModalOrder.shippingAddress?.phone || trackingModalOrder.buyerPhone})
+                      (<span data-western-digits="true" dir="ltr">{trackingModalOrder.shippingAddress?.phone || trackingModalOrder.buyerPhone}</span>)
                     </span>
                   </div>
                   <div className="text-black/70 dark:text-white/70">

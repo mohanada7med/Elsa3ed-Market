@@ -801,14 +801,14 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                         {getMethodIcon(payout.paymentMethod)}
                         <span>{getMethodLabel(payout.paymentMethod)}</span>
                       </div>
-                      <span className="font-black text-xs text-gray-500 dark:text-[#D6C6B1] block" dir="ltr">
+                      <span data-western-digits="true" className="font-black text-xs text-gray-500 dark:text-[#D6C6B1] block" dir="ltr">
                         {payout.paymentDetailsSnapshot?.accountNumber}
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-[#D6C6B1]">
-                    <span className="font-bold text-gray-700 dark:text-stone-300">#{payout.id}</span>
+                    <span data-western-digits="true" dir="ltr" className="font-bold text-gray-700 dark:text-stone-300">#{payout.id}</span>
                     <span>
                       {new Date(payout.requestedAt || payout.createdAt).toLocaleDateString('ar-EG', {
                         year: 'numeric',
@@ -879,7 +879,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                   {payouts.map((payout) => (
                     <tr key={payout.id} className="hover:bg-gray-50/50 dark:hover:bg-[#26201B]/50 transition">
                       <td className="py-3.5 px-4">
-                        <span className="font-black text-xs text-gray-800 dark:text-stone-300 block">
+                        <span data-western-digits="true" dir="ltr" className="font-black text-xs text-gray-800 dark:text-stone-300 block w-fit">
                           {payout.id}
                         </span>
                         <span className="text-[11px] text-gray-500 dark:text-[#D6C6B1] lg:hidden">
@@ -908,7 +908,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                           {getMethodIcon(payout.paymentMethod)}
                           <span>{getMethodLabel(payout.paymentMethod)}</span>
                         </div>
-                        <span className="font-black text-xs text-gray-500 dark:text-[#D6C6B1] block">
+                        <span data-western-digits="true" dir="ltr" className="font-black text-xs text-gray-500 dark:text-[#D6C6B1] block w-fit">
                           {payout.paymentDetailsSnapshot?.accountNumber}
                         </span>
                       </td>
@@ -1122,16 +1122,18 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                       </span>
                     </InfoRow>
                     <InfoRow label="رقم تعريف البائع:">
-                      {payoutDetails.seller?.id || payoutDetails.payout.sellerId}
+                      <span data-western-digits="true" dir="ltr">{payoutDetails.seller?.id || payoutDetails.payout.sellerId}</span>
                     </InfoRow>
                     {payoutDetails.seller?.userId && (
-                      <InfoRow label="معرّف حساب المستخدم:">{payoutDetails.seller.userId}</InfoRow>
+                      <InfoRow label="معرّف حساب المستخدم:">
+                        <span data-western-digits="true" dir="ltr">{payoutDetails.seller.userId}</span>
+                      </InfoRow>
                     )}
                     <InfoRow label="المحافظة:">
                       {payoutDetails.seller?.governorate || payoutDetails.payout.sellerGovernorate || 'غير محدد'}
                     </InfoRow>
                     <InfoRow label="رقم الهاتف:">
-                      <span className="font-black">{payoutDetails.seller?.phone || 'غير مسجل'}</span>
+                      <span data-western-digits="true" dir="ltr" className="font-black">{payoutDetails.seller?.phone || 'غير مسجل'}</span>
                     </InfoRow>
                     <InfoRow label="البريد الإلكتروني:">
                       <span className="break-all">{payoutDetails.seller?.email || 'غير مسجل'}</span>
@@ -1201,7 +1203,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                   </div>
                   <div>
                     <span className="text-gray-400 dark:text-stone-400 block">رقم الحساب / المحفظة:</span>
-                    <span className="font-black text-sm bg-white dark:bg-[#1B1009] px-2 py-0.5 rounded border border-gray-200 dark:border-[#6B3A1F] text-gray-900 dark:text-[#FFF9EE] inline-block mt-0.5 break-all">
+                    <span data-western-digits="true" dir="ltr" className="font-black text-sm bg-white dark:bg-[#1B1009] px-2 py-0.5 rounded border border-gray-200 dark:border-[#6B3A1F] text-gray-900 dark:text-[#FFF9EE] inline-block mt-0.5 break-all">
                       {payoutDetails.payout.paymentDetailsSnapshot?.accountNumber}
                     </span>
                   </div>
@@ -1306,7 +1308,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                         className="rounded-lg border border-gray-200 dark:border-[#3B1E0E] bg-gray-50 dark:bg-[#1B1009]"
                       >
                         <summary className="cursor-pointer list-none p-3 grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-x-3 gap-y-1.5 text-xs">
-                          <span className="font-black text-gray-900 dark:text-[#FFF9EE]">طلب #{sale.orderNumber}</span>
+                          <span className="font-black text-gray-900 dark:text-[#FFF9EE]">طلب <span data-western-digits="true" dir="ltr">#{sale.orderNumber}</span></span>
                           <span className="text-gray-500 dark:text-stone-400 text-left sm:text-right">
                             {sale.createdAt ? new Date(sale.createdAt).toLocaleDateString('ar-EG') : 'تاريخ غير محدد'}
                           </span>
@@ -1366,7 +1368,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                     </div>
                     <div>
                       <span className="text-emerald-700 dark:text-emerald-300 block">رقم المعاملة / الحوالة:</span>
-                      <span className="font-black bg-white dark:bg-[#1B1009] px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 inline-block text-emerald-950 dark:text-emerald-100 break-all">
+                      <span data-western-digits="true" dir="ltr" className="font-black bg-white dark:bg-[#1B1009] px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 inline-block text-emerald-950 dark:text-emerald-100 break-all">
                         {payoutDetails.payout.transactionReference}
                       </span>
                     </div>
@@ -1412,7 +1414,7 @@ export const AdminPayouts: React.FC<AdminPayoutsProps> = ({ user }) => {
                     {previousPayouts.map((prev) => (
                       <div key={prev.id} className="p-2.5 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-[#26201B]/50 transition">
                         <div className="min-w-0">
-                          <span className="font-black text-gray-700 dark:text-stone-300 block truncate">{prev.id}</span>
+                          <span data-western-digits="true" dir="ltr" className="font-black text-gray-700 dark:text-stone-300 block truncate w-fit">{prev.id}</span>
                           <span className="text-[10px] text-gray-400 dark:text-stone-400">
                             {new Date(prev.createdAt).toLocaleDateString('ar-EG')}
                           </span>

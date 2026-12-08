@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CartItem, Product, DiscountCoupon, UserProfile, UserRole } from '../../types';
 import { api } from '../../services/api';
 import { getEffectiveUnitPrice } from '../../utils/wholesalePricing';
@@ -51,30 +51,36 @@ export const CartProvider: React.FC<CartProviderProps> = ({
   adminProducts = [],
 }) => {
   // Cart Items
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('saeed_cart');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [appliedDiscount, setAppliedDiscount] = useState<DiscountCoupon | null>(null);
 
   // Favorites
-  const [favorites, setFavorites] = useState<string[]>(() => {
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const storageHydratedRef = useRef(false);
+
+  // Hydrate cart and favorites from localStorage after mount to avoid SSR hydration mismatch
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem('saeed_favorites');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+      const savedCart = localStorage.getItem('saeed_cart');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) setCart(parsed);
+      }
+    } catch { }
+    try {
+      const savedFavs = localStorage.getItem('saeed_favorites');
+      if (savedFavs) {
+        const parsed = JSON.parse(savedFavs);
+        if (Array.isArray(parsed)) setFavorites(parsed);
+      }
+    } catch { }
+    storageHydratedRef.current = true;
+  }, []);
 
   // Sync cart to localStorage (Buyers and guests only)
   useEffect(() => {
+    if (!storageHydratedRef.current) return;
     if (currentRole === 'seller' || currentRole === 'admin') {
       try {
         localStorage.removeItem('saeed_cart');
@@ -88,6 +94,7 @@ export const CartProvider: React.FC<CartProviderProps> = ({
 
   // Sync favorites to localStorage
   useEffect(() => {
+    if (!storageHydratedRef.current) return;
     if (currentRole === 'seller' || currentRole === 'admin') {
       try {
         localStorage.removeItem('saeed_favorites');

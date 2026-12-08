@@ -191,7 +191,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
       addToast('تنبيه', 'خدمة المراسلة قيد التهيئة، انتقل إلى تبويب المراسلات.', 'info');
       return;
     }
-    const greeting = `السلام عليكم ${buyerName || ''}، بخصوص شحن وتوصيل طلبك رقم #${toArabicDigits(orderNumber || orderId || '')}، أود التنسيق معك على موعد ومكان التسليم المناسب لك.`;
+    const greeting = `السلام عليكم ${buyerName || ''}، بخصوص شحن وتوصيل طلبك رقم #${toWesternDigits(orderNumber || orderId || '')}، أود التنسيق معك على موعد ومكان التسليم المناسب لك.`;
     openChatWithBuyer({
       buyerId,
       orderId,
@@ -235,7 +235,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
 
       addToast(
         'تم تسجيل الشحن المباشر',
-        `تم تجهيز الشحنة بكود المتابعة ${toArabicDigits(created.trackingNumber)} وإشعار المشتري.`,
+        `تم تجهيز الشحنة بكود المتابعة ${toWesternDigits(created.trackingNumber)} وإشعار المشتري.`,
         'success'
       );
 
@@ -323,7 +323,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
       const stage = ORDER_FULFILLMENT_STAGES.find((item) => item.status === status);
       addToast(
         'تم تحديث مرحلة الطلب',
-        `الطلب #${toArabicDigits(order.orderNumber || order.id)} أصبح في مرحلة «${stage?.label || status}» وتم إشعار المشتري.`,
+        `الطلب #${toWesternDigits(order.orderNumber || order.id)} أصبح في مرحلة «${stage?.label || status}» وتم إشعار المشتري.`,
         'success'
       );
     } catch (err: any) {
@@ -631,7 +631,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
           <Search className="w-4 h-4 text-black/40 dark:text-white/40 absolute right-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            value={toArabicDigits(searchQuery)}
+            value={searchQuery}
             onChange={(e) => setSearchQuery(toWesternDigits(e.target.value))}
             placeholder="بحث برقم الطلب، مرجع الشحنة، أو اسم المشتري..."
             className="w-full pl-3 pr-9 py-2 bg-white/80 dark:bg-cream/5 border border-black/10 dark:border-white/10 rounded-xl text-xs outline-none focus:border-primary text-espresso dark:text-cream"
@@ -698,8 +698,8 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-black font-bold text-sm text-primary dark:text-primary-hover">
-                          #{toArabicDigits(order.orderNumber || order.id)}
+                        <span data-western-digits="true" dir="ltr" className="font-black font-bold text-sm text-primary dark:text-primary-hover">
+                          #{toWesternDigits(order.orderNumber || order.id)}
                         </span>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getOrderStatusBadge(order.status).color}`}>
                           {currentStage?.label || getOrderStatusBadge(order.status).label}
@@ -731,7 +731,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                                 {toArabicDigits(item.product.title)}
                               </p>
                               <p className="text-[10px] text-black/55 dark:text-white/55">
-                                كود المنتج: #{toArabicDigits(item.product.id.slice(0, 8))} • الكمية: <strong className="text-sm font-black">{item.quantity.toLocaleString('ar-EG')}</strong>
+                                كود المنتج: <span data-western-digits="true" dir="ltr">#{toWesternDigits(item.product.id.slice(0, 8))}</span> • الكمية: <strong className="text-sm font-black">{item.quantity.toLocaleString('ar-EG')}</strong>
                               </p>
                             </div>
                           </div>
@@ -805,8 +805,8 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/10 dark:border-white/10 pb-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-black font-bold text-sm text-primary dark:text-primary-hover">
-                            #{toArabicDigits(ord.orderNumber || ord.id)}
+                          <span data-western-digits="true" dir="ltr" className="font-black font-bold text-sm text-primary dark:text-primary-hover">
+                            #{toWesternDigits(ord.orderNumber || ord.id)}
                           </span>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getOrderStatusBadge(ord.status).color}`}>
                             {getOrderStatusBadge(ord.status).label}
@@ -888,7 +888,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                             <div className="min-w-0">
                               <p className="truncate text-xs font-bold text-espresso dark:text-cream">{productTitle}</p>
                               <p className="text-[10px] text-black/55 dark:text-white/55">
-                                كود المنتج: #{toArabicDigits(String(productId).slice(0, 8))} • الكمية: <strong className="text-sm font-black">{(item.quantity || 1).toLocaleString('ar-EG')}</strong>
+                                كود المنتج: <span data-western-digits="true" dir="ltr">#{toWesternDigits(String(productId).slice(0, 8))}</span> • الكمية: <strong className="text-sm font-black">{(item.quantity || 1).toLocaleString('ar-EG')}</strong>
                               </p>
                             </div>
                           </div>
@@ -998,11 +998,11 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-black font-bold text-sm text-primary dark:text-primary-hover">
-                            مرجع الشحنة: {toArabicDigits(shipment.trackingNumber)}
+                            مرجع الشحنة: <span data-western-digits="true" dir="ltr">{toWesternDigits(shipment.trackingNumber)}</span>
                           </span>
 
                           <span className="text-xs text-black/60 dark:text-white/60">
-                            (طلب #{toArabicDigits(shipment.orderNumber)})
+                            (طلب <span data-western-digits="true" dir="ltr">#{toWesternDigits(shipment.orderNumber)}</span>)
                           </span>
 
                           {/* Shipment Status Badge */}
@@ -1097,8 +1097,8 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                         <p className="font-medium text-black/80 dark:text-white/80">
                           {toArabicDigits(shipment.buyerName)}
                         </p>
-                        <p className="font-black text-black/60 dark:text-white/60 mb-1">
-                          {toArabicDigits(shipment.buyerPhone)}
+                        <p data-western-digits="true" dir="ltr" className="font-black text-black/60 dark:text-white/60 mb-1 w-fit">
+                          {toWesternDigits(shipment.buyerPhone)}
                         </p>
                         <p className="text-black/60 dark:text-white/60 flex items-start gap-1">
                           <MapPin className="w-3.5 h-3.5 text-primary dark:text-primary-hover shrink-0 mt-0.5" />
@@ -1213,7 +1213,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                             category: 'shipping_issue',
                             orderId: shipment.orderId,
                             orderNumber: shipment.orderNumber,
-                            initialSubject: toArabicDigits(`مشكلة في شحنة الطلب #${shipment.orderNumber} (${shipment.trackingNumber})`)
+                            initialSubject: `مشكلة في شحنة الطلب #${toWesternDigits(shipment.orderNumber)} (${toWesternDigits(shipment.trackingNumber)})`
                           })
                         }
                         className="text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1 font-bold text-[11px] cursor-pointer"
@@ -1243,7 +1243,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                   تسجيل وتنسيق الشحن المباشر
                 </h4>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
-                  طلب #{toArabicDigits(selectedOrderForBooking.orderNumber || selectedOrderForBooking.id)}
+                  طلب <span data-western-digits="true" dir="ltr">#{toWesternDigits(selectedOrderForBooking.orderNumber || selectedOrderForBooking.id)}</span>
                 </p>
               </div>
 
@@ -1300,7 +1300,8 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                 </label>
                 <input
                   type="text"
-                  value={toArabicDigits(bookingFormData.trackingNumber)}
+                  dir="ltr"
+                  value={bookingFormData.trackingNumber}
                   onChange={(e) => setBookingFormData({ ...bookingFormData, trackingNumber: toWesternDigits(e.target.value) })}
                   placeholder="اختياري — يُولّد كود تلقائي (WAH-...) لو تركته فارغاً"
                   className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-espresso-800 border border-black/15 dark:border-white/15 rounded-xl text-xs font-black font-bold text-espresso dark:text-cream outline-none focus:border-primary"
@@ -1414,7 +1415,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                   تحديث مسار وحالة الشحنة
                 </h4>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
-                  مرجع الشحنة: {toArabicDigits(selectedShipmentForUpdate.trackingNumber)} • شحن مباشر
+                  مرجع الشحنة: <span data-western-digits="true" dir="ltr">{toWesternDigits(selectedShipmentForUpdate.trackingNumber)}</span> • شحن مباشر
                 </p>
               </div>
 
@@ -1566,7 +1567,7 @@ export const SellerShippingManager: React.FC<SellerShippingManagerProps> = ({
                   سجل ومسار التوصيل
                 </h4>
                 <p className="text-xs text-black/60 dark:text-white/60 mt-0.5">
-                  مرجع الشحنة: {toArabicDigits(selectedShipmentForHistory.trackingNumber)} • شحن مباشر
+                  مرجع الشحنة: <span data-western-digits="true" dir="ltr">{toWesternDigits(selectedShipmentForHistory.trackingNumber)}</span> • شحن مباشر
                 </p>
               </div>
 

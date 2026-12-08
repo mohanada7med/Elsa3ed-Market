@@ -1179,7 +1179,7 @@ export const BuyerAccountPage: React.FC = () => {
                   className="w-full text-right bg-white/75 dark:bg-espresso-900/90 rounded-2xl border border-black/10 dark:border-white/10 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-primary/50 transition-colors cursor-pointer"
                 >
                   <div>
-                    <span className="font-bold text-sm">طلب رقم {order.orderNumber || order.id}</span>
+                    <span className="font-bold text-sm">طلب رقم <span data-western-digits="true" dir="ltr">{order.orderNumber || order.id}</span></span>
                     <p className="text-xs text-black/55 dark:text-white/55 mt-1">
                       {new Date(order.createdAt).toLocaleDateString('ar-EG')} · {order.items.length} منتجات
                     </p>

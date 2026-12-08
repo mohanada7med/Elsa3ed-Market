@@ -124,7 +124,7 @@ export const OrdersTrackingPage: React.FC = () => {
           <>
             <ChevronRight className="w-3.5 h-3.5 rotate-180 opacity-50" />
             <span className="text-espresso dark:text-cream font-bold">
-              طلب #{currentSelected.orderNumber || currentSelected.id}
+              طلب <span data-western-digits="true" dir="ltr">#{currentSelected.orderNumber || currentSelected.id}</span>
             </span>
           </>
         )}
@@ -207,7 +207,7 @@ export const OrdersTrackingPage: React.FC = () => {
                       } ${isCancelled ? 'opacity-75' : ''}`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-black font-bold text-xs text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
+                      <span data-western-digits="true" dir="ltr" className="font-black font-bold text-xs text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
                         {ord.orderNumber || ord.id}
                       </span>
                       <span
@@ -281,12 +281,12 @@ export const OrdersTrackingPage: React.FC = () => {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-black/10 dark:border-white/10 pb-4">
                   <div>
                     <span className="text-xs text-espresso/60 dark:text-cream/60 block">تفاصيل الطلب النشط:</span>
-                    <h2 className="text-lg font-black text-cairo text-espresso dark:text-cream">
+                    <h2 data-western-digits="true" dir="ltr" className="text-lg font-black text-cairo text-espresso dark:text-cream w-fit">
                       {currentSelected.orderNumber || currentSelected.id}
                     </h2>
                     {currentSelected.trackingNumber && (
                       <span className="text-[11px] text-espresso/60 dark:text-cream/60 font-black">
-                        رقم التتبع: {currentSelected.trackingNumber}
+                        رقم التتبع: <span data-western-digits="true" dir="ltr">{currentSelected.trackingNumber}</span>
                       </span>
                     )}
                   </div>
@@ -488,7 +488,7 @@ export const OrdersTrackingPage: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-[11px] text-espresso/70 dark:text-cream/70 font-black mt-0.5">
-                          مرجع الشحنة: <strong className="text-espresso dark:text-cream font-bold">{currentSelected.trackingNumber}</strong>
+                          مرجع الشحنة: <strong data-western-digits="true" dir="ltr" className="text-espresso dark:text-cream font-bold">{currentSelected.trackingNumber}</strong>
                         </p>
                       </div>
                     </div>
@@ -580,9 +580,11 @@ export const OrdersTrackingPage: React.FC = () => {
                       (currentSelected.shippingAddress as any)?.buyerName ||
                       currentSelected.buyerName}{' '}
                     (
-                    {currentSelected.shippingAddress?.phone ||
-                      (currentSelected.shippingAddress as any)?.buyerPhone ||
-                      currentSelected.buyerPhone}
+                    <span data-western-digits="true" dir="ltr">
+                      {currentSelected.shippingAddress?.phone ||
+                        (currentSelected.shippingAddress as any)?.buyerPhone ||
+                        currentSelected.buyerPhone}
+                    </span>
                     )
                   </p>
                 </div>

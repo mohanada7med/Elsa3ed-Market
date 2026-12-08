@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useApp } from '../../context/AppContext.tsx';
 import { Product, Governorate, OrderStatus, ProductStatus, CraftReel, Review, WholesaleTier } from '../../types.ts';
 import { api } from '../../services/api.ts';
@@ -168,19 +168,18 @@ export const SellerDashboard: React.FC = () => {
 
   // Multi-Layout Modes for Artisan Seller Dashboard
   type SellerLayoutMode = 'lite' | 'sidebar' | 'compact-rail' | 'full-hub' | 'bento';
-  const [layoutMode, setLayoutMode] = useState<SellerLayoutMode>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('wah_seller_layout_mode');
-      if (saved === 'lite' || saved === 'sidebar' || saved === 'compact-rail') {
-        return saved as SellerLayoutMode;
-      }
-      // On mobile devices, default to the streamlined Artisan Lite mode for maximum ease of use
-      if (window.innerWidth < 768) {
-        return 'lite';
-      }
+  const [layoutMode, setLayoutMode] = useState<SellerLayoutMode>('sidebar');
+
+  useEffect(() => {
+    const saved = localStorage.getItem('wah_seller_layout_mode');
+    if (saved === 'lite' || saved === 'sidebar' || saved === 'compact-rail') {
+      setLayoutMode(saved as SellerLayoutMode);
+      return;
     }
-    return 'sidebar';
-  });
+    if (window.innerWidth < 768) {
+      setLayoutMode('lite');
+    }
+  }, []);
 
   const handleLayoutChange = (mode: SellerLayoutMode) => {
     setLayoutMode(mode);
@@ -220,16 +219,20 @@ export const SellerDashboard: React.FC = () => {
   const [sellerProductStatusFilter, setSellerProductStatusFilter] =
     useState<'all' | 'draft' | 'pending' | 'approved' | 'rejected' | 'low-stock' | 'out-of-stock'>('all');
   const [sellerProductSearch, setSellerProductSearch] = useState('');
-  const [lowStockThreshold, setLowStockThreshold] = useState<number>(() => {
-    if (typeof window === 'undefined') return 5;
-    const saved = Number(localStorage.getItem('wah_seller_low_stock_threshold'));
-    return Number.isFinite(saved) && saved > 0 ? saved : 5;
-  });
+  const [lowStockThreshold, setLowStockThreshold] = useState<number>(5);
+  const lowStockHydratedRef = useRef(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('wah_seller_low_stock_threshold', String(lowStockThreshold));
+    const saved = Number(localStorage.getItem('wah_seller_low_stock_threshold'));
+    if (Number.isFinite(saved) && saved > 0) {
+      setLowStockThreshold(saved);
     }
+    lowStockHydratedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!lowStockHydratedRef.current) return;
+    localStorage.setItem('wah_seller_low_stock_threshold', String(lowStockThreshold));
   }, [lowStockThreshold]);
 
   const filteredWorkshopImages = useMemo(() => {
@@ -1438,7 +1441,7 @@ export const SellerDashboard: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-black/60 dark:text-white/60">رقم الهاتف:</span>
-                      <span className="font-bold font-black">{toArabicDigits(statusDetails?.phone || currentUser.phone || '')}</span>
+                      <span data-western-digits="true" dir="ltr" className="font-bold font-black">{statusDetails?.phone || currentUser.phone || ''}</span>
                     </div>
                   </div>
                 </div>

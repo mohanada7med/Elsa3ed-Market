@@ -504,11 +504,7 @@ const MainContent: React.FC = () => {
               {(activePage === 'product-details' || activePage === 'product-detail') && <ProductDetailsView />}
               {activePage === 'categories' && <CategoriesPage />}
               {activePage === 'category-details' && <ProductsPage />}
-              {activePage === 'reels' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <CraftReelsPage />
-                </React.Suspense>
-              )}
+              {activePage === 'reels' && <CraftReelsPage />}
               {activePage === 'sellers' && <SellersDirectoryPage />}
               {activePage === 'seller-details' && <SellerProfileView />}
 
@@ -564,9 +560,7 @@ const MainContent: React.FC = () => {
                 isAuthenticated && (currentRole === 'seller' || currentRole === 'admin') ? (
                   <ForbiddenPage />
                 ) : (
-                  <React.Suspense fallback={<LazySectionFallback />}>
-                    <OrdersTrackingPage />
-                  </React.Suspense>
+                  <OrdersTrackingPage />
                 )
               )}
 
@@ -639,9 +633,7 @@ const MainContent: React.FC = () => {
 
               {/* Seller Dashboard */}
               {activePage.startsWith('seller-') && activePage !== 'seller-details' && (isAuthenticated && (currentRole === 'seller' || currentRole === 'admin') && currentUser?.sellerStatus !== 'pending' && currentUser?.sellerStatus !== 'rejected' ? (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <SellerDashboard />
-                </React.Suspense>
+                <SellerDashboard />
               ) : isAuthenticated && currentUser?.sellerStatus === 'pending' ? (
                 <div className="max-w-lg mx-auto my-16 p-8 bg-white/80 dark:bg-espresso-900/90 backdrop-blur-xl rounded-[2rem] border border-amber-500/20 shadow-xl text-center space-y-4" dir="rtl">
                   <div className="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-primary dark:text-primary-hover flex items-center justify-center mx-auto text-2xl border border-amber-500/20">
@@ -749,9 +741,7 @@ const MainContent: React.FC = () => {
               {/* Admin Dashboard */}
               {activePage.startsWith('admin-') && activePage !== 'admin-cultural-cms' && activePage !== 'admin-map-editor' && (
                 isAuthenticated && currentRole === 'admin' ? (
-                  <React.Suspense fallback={<LazySectionFallback />}>
-                    <AdminDashboard />
-                  </React.Suspense>
+                  <AdminDashboard />
                 ) : (
                   <div className="max-w-md mx-auto my-16 p-8 bg-white/80 dark:bg-espresso-900/90 backdrop-blur-xl rounded-[2rem] border border-black/10 dark:border-white/10 shadow-xl text-center space-y-4">
                     <div className="w-16 h-16 rounded-2xl bg-primary/15 text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover flex items-center justify-center mx-auto text-2xl border border-primary/20">
@@ -779,18 +769,10 @@ const MainContent: React.FC = () => {
               {activePage === 'reset-password' && <ResetPasswordPage />}
 
 
-              {activePage === 'wholesale' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <WholesalePage />
-                </React.Suspense>
-              )}
+              {activePage === 'wholesale' && <WholesalePage />}
 
               {/* WAH Upper Egypt Digital Platform Routes */}
-              {(activePage === 'map' || activePage === 'explore') && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <UpperEgyptMapPage />
-                </React.Suspense>
-              )}
+              {(activePage === 'map' || activePage === 'explore') && <UpperEgyptMapPage />}
               {activePage === 'governorate-details' && <GovernorateDetailPage />}
               {activePage === 'places' && <PlacesHeritagePage />}
               {activePage === 'place-details' && <PlaceDetailPage />}
@@ -801,47 +783,20 @@ const MainContent: React.FC = () => {
               {activePage === 'events' && <EventsPage />}
               {activePage === 'event-details' && <EventDetailPage />}
               {activePage === 'global-search' && <GlobalSearchResultsPage />}
-              {(activePage === 'cultural-cms' || activePage === 'admin-cultural-cms') && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <CulturalCmsAdminPage />
-                </React.Suspense>
-              )}
-              {activePage === 'admin-map-editor' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <AdminMapEditorPage />
-                </React.Suspense>
-              )}
-              {(activePage === 'admin-events' || activePage === 'admin-events-manager') && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <AdminEventsManagerPage />
-                </React.Suspense>
-              )}
+              {(activePage === 'cultural-cms' || activePage === 'admin-cultural-cms') && <CulturalCmsAdminPage />}
+              {activePage === 'admin-map-editor' && <AdminMapEditorPage />}
+              {(activePage === 'admin-events' || activePage === 'admin-events-manager') && <AdminEventsManagerPage />}
 
               {/* Quiz */}
-              {activePage === 'quize' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <DialectDictionaryPage />
-                </React.Suspense>
-              )}
+              {activePage === 'quize' && <DialectDictionaryPage />}
 
               {/* Help & Contact, Privacy Policy, Terms & Conditions */}
-              {(activePage === 'help' || activePage === 'contact') && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <HelpAndContactPage />
-                </React.Suspense>
-              )}
-              {activePage === 'privacy' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <PrivacyPolicyPage />
-                </React.Suspense>
-              )}
-              {activePage === 'terms' && (
-                <React.Suspense fallback={<LazySectionFallback />}>
-                  <TermsAndConditionsPage />
-                </React.Suspense>
-              )}
+              {(activePage === 'help' || activePage === 'contact') && <HelpAndContactPage />}
+              {activePage === 'privacy' && <PrivacyPolicyPage />}
+              {activePage === 'terms' && <TermsAndConditionsPage />}
 
               {!PAGE_ROUTES[activePage] && <NotFoundPage />}
+              <ArabicNumeralsGuard />
             </React.Suspense>
           </motion.div>
         </AnimatePresence>
@@ -871,7 +826,6 @@ const MainContent: React.FC = () => {
 export function App({ initialUrl }: { initialUrl?: string }) {
   return (
     <AppProvider initialUrl={initialUrl}>
-      <ArabicNumeralsGuard />
       <InitialLoaderReadySignal />
       <ErrorBoundary>
         <MainContent />

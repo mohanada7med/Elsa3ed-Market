@@ -221,17 +221,17 @@ export const WahEcosystemPortalSection: React.FC = () => {
                   وه
                 </span>
 
-                <div className="group relative mt-2 flex h-[62px] w-[52px] items-end justify-center sm:mt-5 sm:h-[100px] sm:w-[82px]">
-                  <div className="absolute inset-x-1 top-0 bottom-0 rounded-t-[38px] rounded-b-sm border-[3px] border-accent/70 bg-accent/10 shadow-[0_8px_20px_rgba(180,95,66,0.12)] transition-all duration-500 group-hover:border-primary" />
+                <span className="group relative mt-2 inline-flex h-[62px] w-[52px] items-end justify-center sm:mt-5 sm:h-[100px] sm:w-[82px]" aria-hidden="true">
+                  <span className="block absolute inset-x-1 top-0 bottom-0 rounded-t-[38px] rounded-b-sm border-[3px] border-accent/70 bg-accent/10 shadow-[0_8px_20px_rgba(180,95,66,0.12)] transition-all duration-500 group-hover:border-primary" />
 
-                  <div className="relative z-10 mb-1 flex h-[88%] w-[78%] items-center justify-center rounded-t-[32px] rounded-b-sm border-2 border-[#8B542E] bg-gradient-to-br from-[#C99458] via-[#A96B3D] to-[#754426] shadow-[inset_3px_0_5px_rgba(255,255,255,0.2),inset_-3px_0_5px_rgba(0,0,0,0.2)] transition-all duration-500 group-hover:translate-x-1">
-                    <div className="absolute inset-x-2 top-4 bottom-3 rounded-t-[24px] rounded-b-sm border border-[#E4B77D]/50" />
-                    <div className="absolute inset-x-3 top-7 bottom-5 rounded-t-[20px] rounded-b-sm border border-[#754426]/40" />
-                    <div className="absolute right-2 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-[#F5D18B] bg-[#D9AD65] shadow-sm" />
-                  </div>
+                  <span className="relative z-10 mb-1 flex h-[88%] w-[78%] items-center justify-center rounded-t-[32px] rounded-b-sm border-2 border-[#8B542E] bg-gradient-to-br from-[#C99458] via-[#A96B3D] to-[#754426] shadow-[inset_3px_0_5px_rgba(255,255,255,0.2),inset_-3px_0_5px_rgba(0,0,0,0.2)] transition-all duration-500 group-hover:translate-x-1">
+                    <span className="block absolute inset-x-2 top-4 bottom-3 rounded-t-[24px] rounded-b-sm border border-[#E4B77D]/50" />
+                    <span className="block absolute inset-x-3 top-7 bottom-5 rounded-t-[20px] rounded-b-sm border border-[#754426]/40" />
+                    <span className="block absolute right-2 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border border-[#F5D18B] bg-[#D9AD65] shadow-sm" />
+                  </span>
 
-                  <div className="absolute -bottom-1 h-2 w-[85%] rounded-full bg-accent/30 blur-md" />
-                </div>
+                  <span className="block absolute -bottom-1 h-2 w-[85%] rounded-full bg-accent/30 blur-md" />
+                </span>
               </span>
             </h1>
 

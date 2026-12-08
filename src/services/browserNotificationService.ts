@@ -1,4 +1,4 @@
-import { formatArabicNumber, toArabicDigits } from '../utils/arabicNumbers.ts';
+import { formatArabicNumber, toWesternDigits } from '../utils/arabicNumbers.ts';
 
 /**
  * Browser Web Push & Native Notification Service for Souq El-Saeed
@@ -260,11 +260,12 @@ class BrowserNotificationService {
    * Helper specifically for newly placed orders
    */
   public notifyNewOrder(orderNumber: string, amount: number, isSeller: boolean) {
+    const westernOrderNum = toWesternDigits(orderNumber);
     this.sendNotification({
-      title: isSeller ? `طلب شراء جديد لورشة عملك! 📦 (#${toArabicDigits(orderNumber)})` : `تم تأكيد طلبك بنجاح! 🛍️ (#${toArabicDigits(orderNumber)})`,
+      title: isSeller ? `طلب شراء جديد لورشة عملك! 📦 (#${westernOrderNum})` : `تم تأكيد طلبك بنجاح! 🛍️ (#${westernOrderNum})`,
       body: isSeller
         ? `لديك طلب جديد بإجمالي ${formatArabicNumber(amount)} ج.م. يرجى مراجعة تفاصيل الطرد وبدء التجهيز.`
-        : `شكراً لدعمك الحرف التراثية. طلبك رقم #${toArabicDigits(orderNumber)} قيد المراجعة والإعداد.`,
+        : `شكراً لدعمك الحرف التراثية. طلبك رقم #${westernOrderNum} قيد المراجعة والإعداد.`,
       type: 'order',
       actionPage: isSeller ? 'seller-dashboard' : 'buyer-account',
       actionTab: 'orders',

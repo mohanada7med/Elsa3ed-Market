@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useApp } from '../../context/AppContext.tsx';
 
@@ -18,6 +18,13 @@ export interface RefreshDataButtonProps {
   errorMessage?: string;
 }
 
+const formatCairoTime = (date: Date) =>
+  date.toLocaleTimeString('ar-EG', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Africa/Cairo',
+  });
+
 export const RefreshDataButton: React.FC<RefreshDataButtonProps> = ({
   onRefresh,
   isLoading,
@@ -35,9 +42,11 @@ export const RefreshDataButton: React.FC<RefreshDataButtonProps> = ({
 }) => {
   const { addToast } = useApp();
   const [internalLoading, setInternalLoading] = useState(false);
-  const [localLastUpdated, setLocalLastUpdated] = useState<string | null>(() => {
-    return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-  });
+  const [localLastUpdated, setLocalLastUpdated] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLocalLastUpdated(formatCairoTime(new Date()));
+  }, []);
 
   const isBusy = isLoading !== undefined ? isLoading : internalLoading;
 
@@ -51,8 +60,7 @@ export const RefreshDataButton: React.FC<RefreshDataButtonProps> = ({
     setInternalLoading(true);
     try {
       await onRefresh();
-      const nowFormatted = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-      setLocalLastUpdated(nowFormatted);
+      setLocalLastUpdated(formatCairoTime(new Date()));
       if (!silentSuccess) {
         addToast(
           'تم تحديث البيانات',
@@ -71,7 +79,7 @@ export const RefreshDataButton: React.FC<RefreshDataButtonProps> = ({
   const currentLastUpdated = externalLastUpdated
     ? typeof externalLastUpdated === 'string'
       ? externalLastUpdated
-      : externalLastUpdated.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+      : formatCairoTime(externalLastUpdated)
     : localLastUpdated;
 
   const sizeClasses = size === 'sm'

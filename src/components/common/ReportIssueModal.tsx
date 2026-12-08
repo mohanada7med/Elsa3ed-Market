@@ -659,7 +659,7 @@ export const ReportIssueModal: React.FC = () => {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 dark:border-white/5 pb-2.5">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-black font-black text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover bg-black/5 dark:bg-white/10 px-2 py-0.5 rounded-md">
+                            <span data-western-digits="true" dir="ltr" className="text-xs font-black font-black text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover bg-black/5 dark:bg-white/10 px-2 py-0.5 rounded-md">
                               #{ticket.ticketNumber}
                             </span>
                             {getStatusBadge(ticket.status)}

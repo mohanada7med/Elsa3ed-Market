@@ -885,7 +885,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
                           </span>
                         )}
                         {conv.orderNumber && (
-                          <span className="text-[10px] bg-stone-100 dark:bg-[#362920] text-stone-700 dark:text-amber-200 border border-stone-200 dark:border-amber-800/30 px-1.5 py-0.5 rounded font-black font-medium">
+                          <span data-western-digits="true" dir="ltr" className="text-[10px] bg-stone-100 dark:bg-[#362920] text-stone-700 dark:text-amber-200 border border-stone-200 dark:border-amber-800/30 px-1.5 py-0.5 rounded font-black font-medium">
                             #{conv.orderNumber}
                           </span>
                         )}
@@ -1119,7 +1119,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
                       )}
                       {selectedConv.orderNumber && (
                         <p className="text-[10px] text-stone-500 dark:text-amber-200/60 font-black">
-                          طلب رقم: #{selectedConv.orderNumber}
+                          طلب رقم: <span data-western-digits="true" dir="ltr">#{selectedConv.orderNumber}</span>
                         </p>
                       )}
                     </div>

@@ -277,7 +277,7 @@ export const CheckoutPage: React.FC = () => {
 
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-black/[0.03] dark:bg-white/[0.05] rounded-2xl border border-black/5 font-black text-sm">
                 <span className="text-espresso/60 dark:text-cream/60">رقم الطلب:</span>
-                <span className="font-bold text-primary dark:text-primary-hover">#{completedOrder.orderNumber || completedOrder.id}</span>
+                <span data-western-digits="true" dir="ltr" className="font-bold text-primary dark:text-primary-hover">#{completedOrder.orderNumber || completedOrder.id}</span>
               </div>
             </div>
 
@@ -295,7 +295,7 @@ export const CheckoutPage: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-espresso dark:text-cream">{product.title}</p>
                         <p className="text-xs text-espresso/60 dark:text-cream/60 wah-num">
-                          كود المنتج: #{String(product.id).slice(0, 8)} • الكمية: {formatArabicNumber(quantity)}
+                          كود المنتج: <span data-western-digits="true" dir="ltr">#{String(product.id).slice(0, 8)}</span> • الكمية: {formatArabicNumber(quantity)}
                         </p>
                       </div>
                     </div>

@@ -358,16 +358,11 @@ export const CraftReelsPage: React.FC = () => {
     confirmModal
   } = useApp();
 
-  const initial = useRef(readInitialParams()).current;
+  const [viewMode, setViewMode] = useState<'feed' | 'grid'>('grid');
+  const [selectedReelId, setSelectedReelId] = useState<string | null>(null);
 
-  const [viewMode, setViewMode] = useState<'feed' | 'grid'>(initial.view);
-  const [selectedReelId, setSelectedReelId] = useState<string | null>(initial.reelId);
-
-  const [reels, setReels] = useState<CraftReel[]>(() => {
-    const cached = craftReelsService.getReels();
-    return Array.isArray(cached) ? cached : [];
-  });
-  const [isLoading, setIsLoading] = useState(reels.length === 0);
+  const [reels, setReels] = useState<CraftReel[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selectedGovernorate, setSelectedGovernorate] = useState('all');
   const [selectedContentType, setSelectedContentType] = useState('all');
@@ -398,6 +393,16 @@ export const CraftReelsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const initial = readInitialParams();
+    if (initial.view !== 'grid') setViewMode(initial.view);
+    if (initial.reelId) setSelectedReelId(initial.reelId);
+
+    const cached = craftReelsService.getReels();
+    if (Array.isArray(cached) && cached.length > 0) {
+      setReels(cached);
+      setIsLoading(false);
+    }
+
     loadReelsFromDb();
   }, [loadReelsFromDb]);
 

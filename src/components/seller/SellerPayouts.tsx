@@ -23,7 +23,6 @@ import {
 import { api } from '../../services/api.ts';
 import { useApp } from '../../context/AppContext.tsx';
 import type { PayoutRequest, SellerPayoutSummary, PayoutMethod } from '../../types.ts';
-import { toArabicDigits } from '../../utils/arabicNumbers.ts';
 
 interface SellerPayoutsProps {
   user: { id: string; role: string; name?: string; sellerId?: string };
@@ -404,8 +403,8 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
               <div className="text-xs text-gray-400 dark:text-[#A89C90] font-medium">وسيلة التحويل المعتمدة في حسابك</div>
               <div className="text-base font-bold text-gray-900 dark:text-[#FAF6F2] flex items-center gap-2 mt-0.5">
                 <span>{getMethodLabel(summary.payoutInfo.method)}</span>
-                <span className="font-black text-sm bg-gray-100 dark:bg-[#110E0C] border border-gray-200 dark:border-[#352B24] px-2 py-0.5 rounded text-gray-700 dark:text-[#FAF6F2]">
-                  {toArabicDigits(summary.payoutInfo.account)}
+                <span data-western-digits="true" dir="ltr" className="font-black text-sm bg-gray-100 dark:bg-[#110E0C] border border-gray-200 dark:border-[#352B24] px-2 py-0.5 rounded text-gray-700 dark:text-[#FAF6F2]">
+                  {summary.payoutInfo.account}
                 </span>
               </div>
             </div>
@@ -473,8 +472,8 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
               <tbody className="divide-y divide-gray-100 dark:divide-[#2C2420] text-sm">
                 {payouts.map((payout) => (
                   <tr key={payout.id} className="hover:bg-gray-50/50 dark:hover:bg-[#26201B]/50 transition">
-                    <td className="py-3.5 px-4 font-black text-xs font-bold text-gray-700 dark:text-stone-300">
-                      {toArabicDigits(payout.id)}
+                    <td data-western-digits="true" dir="ltr" className="py-3.5 px-4 font-black text-xs font-bold text-gray-700 dark:text-stone-300 text-right">
+                      {payout.id}
                     </td>
                     <td className="py-3.5 px-4 font-bold text-gray-900 dark:text-[#FAF6F2]">
                       {payout.requestedAmount.toLocaleString('ar-EG')} ج.م
@@ -487,7 +486,7 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
                         {getMethodIcon(payout.paymentMethod)}
                         <span>{getMethodLabel(payout.paymentMethod)}</span>
                       </div>
-                      <span className="font-black text-xs text-gray-400 dark:text-stone-400">
+                      <span data-western-digits="true" dir="ltr" className="font-black text-xs text-gray-400 dark:text-stone-400 inline-block">
                         {payout.paymentDetailsSnapshot?.accountNumber}
                       </span>
                     </td>
@@ -644,8 +643,8 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
                   <div className="flex items-center gap-2 text-xs text-gray-900 dark:text-[#FAF6F2] font-bold">
                     {getMethodIcon(summary.payoutInfo?.method)}
                     <span>{getMethodLabel(summary.payoutInfo?.method)}</span>
-                    <span className="font-black bg-white dark:bg-[#110E0C] px-2 py-0.5 rounded border border-gray-200 dark:border-[#352B24] text-gray-800 dark:text-[#FAF6F2]">
-                      {summary.payoutInfo?.account ? toArabicDigits(summary.payoutInfo.account) : ''}
+                    <span data-western-digits="true" dir="ltr" className="font-black bg-white dark:bg-[#110E0C] px-2 py-0.5 rounded border border-gray-200 dark:border-[#352B24] text-gray-800 dark:text-[#FAF6F2]">
+                      {summary.payoutInfo?.account || ''}
                     </span>
                   </div>
                 </div>
@@ -715,7 +714,7 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
             <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#352B24] pb-3">
               <div className="flex items-center gap-2 font-bold text-gray-900 dark:text-[#FAF6F2] text-base">
                 <FileText className="w-5 h-5 text-amber-600" />
-                <span>تفاصيل طلب الصرف #{toArabicDigits(selectedPayout.id)}</span>
+                <span>تفاصيل طلب الصرف <span data-western-digits="true" dir="ltr">#{selectedPayout.id}</span></span>
               </div>
               <button
                 onClick={() => setSelectedPayout(null)}
@@ -781,7 +780,7 @@ export const SellerPayouts: React.FC<SellerPayoutsProps> = ({ user, onNavigateTo
                   </div>
                   <div>
                     <span className="text-emerald-700 dark:text-emerald-300 block">رقم المعاملة / الحوالة:</span>
-                    <span className="font-black font-bold text-emerald-950 dark:text-emerald-100 bg-white dark:bg-[#110E0C] px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 inline-block">
+                    <span data-western-digits="true" dir="ltr" className="font-black font-bold text-emerald-950 dark:text-emerald-100 bg-white dark:bg-[#110E0C] px-2 py-0.5 rounded border border-emerald-300 dark:border-emerald-700 inline-block">
                       {selectedPayout.transactionReference || '—'}
                     </span>
                   </div>

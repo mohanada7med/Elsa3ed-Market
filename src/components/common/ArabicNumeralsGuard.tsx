@@ -5,6 +5,7 @@ const SKIPPED_TAGS = new Set([
   'SCRIPT',
   'STYLE',
   'NOSCRIPT',
+  'TEMPLATE',
   'TEXTAREA',
   'INPUT',
   'CODE',
@@ -18,6 +19,7 @@ function shouldSkipElement(el: Element | null): boolean {
   while (current) {
     if (SKIPPED_TAGS.has(current.tagName)) return true;
     if (
+      current.hasAttribute('hidden') ||
       current.getAttribute('contenteditable') === 'true' ||
       current.getAttribute('data-western-digits') === 'true'
     ) {
@@ -59,27 +61,44 @@ export const ArabicNumeralsGuard: React.FC = () => {
   useEffect(() => {
     if (typeof document === 'undefined' || !document.body) return;
 
-    normalizeSubtree(document.body);
+    let observer: MutationObserver | null = null;
+    let cancelled = false;
+    let rafId1 = 0;
+    let rafId2 = 0;
 
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (mutation.type === 'characterData' && mutation.target.nodeType === Node.TEXT_NODE) {
-          normalizeTextNode(mutation.target as Text);
-        } else if (mutation.type === 'childList') {
-          mutation.addedNodes.forEach((addedNode) => {
-            normalizeSubtree(addedNode);
-          });
-        }
-      }
+    // Wait until post-hydration paint so React 19 hydration never sees mutated DOM text nodes
+    rafId1 = window.requestAnimationFrame(() => {
+      rafId2 = window.requestAnimationFrame(() => {
+        if (cancelled || !document.body) return;
+
+        normalizeSubtree(document.body);
+
+        observer = new MutationObserver((mutations) => {
+          for (const mutation of mutations) {
+            if (mutation.type === 'characterData' && mutation.target.nodeType === Node.TEXT_NODE) {
+              normalizeTextNode(mutation.target as Text);
+            } else if (mutation.type === 'childList') {
+              mutation.addedNodes.forEach((addedNode) => {
+                normalizeSubtree(addedNode);
+              });
+            }
+          }
+        });
+
+        observer.observe(document.body, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      });
     });
 
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
-
-    return () => observer.disconnect();
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId1);
+      window.cancelAnimationFrame(rafId2);
+      observer?.disconnect();
+    };
   }, []);
 
   return null;

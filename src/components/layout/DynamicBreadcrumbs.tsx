@@ -152,7 +152,7 @@ export const DynamicBreadcrumbs: React.FC = () => {
       return [];
     }
 
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://waaaaah.vercel.app';
+    const origin = 'https://waaaaah.vercel.app';
     const items: BreadcrumbItem[] = [
       {
         id: 'home',
