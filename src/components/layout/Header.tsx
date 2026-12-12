@@ -64,6 +64,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
     theme,
     toggleTheme,
     chatUnreadCount,
+    isAuthModalOpen,
   } = useApp();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -74,17 +75,19 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const isSeller = currentRole === 'seller' || currentUser?.role === 'seller';
   const isShopBlockedStaff = isSeller || isAdmin;
 
-  // Lock body scroll when mobile drawer or search is active
+  // Lock body scroll when mobile drawer or search is active (without clobbering AuthModal lock)
   useEffect(() => {
     if (mobileMenuOpen || searchOverlayOpen) {
       document.body.style.overflow = 'hidden';
-    } else {
+    } else if (!isAuthModalOpen) {
       document.body.style.overflow = '';
     }
     return () => {
-      document.body.style.overflow = '';
+      if (!document.getElementById('auth-modal-backdrop')) {
+        document.body.style.overflow = '';
+      }
     };
-  }, [mobileMenuOpen, searchOverlayOpen]);
+  }, [mobileMenuOpen, searchOverlayOpen, isAuthModalOpen]);
 
   // Handle escape key
   useEffect(() => {

@@ -37,6 +37,7 @@ export const MobileBottomBar: React.FC = () => {
     currentRole,
     currentUser,
     setIsAuthModalOpen,
+    isAuthModalOpen,
     setAuthModalTab,
     setPostLoginRedirect,
     chatUnreadCount,
@@ -62,6 +63,7 @@ export const MobileBottomBar: React.FC = () => {
       activePage === 'admin-dashboard');
 
   if (
+    isAuthModalOpen ||
     activePage === 'product-detail' ||
     activePage === 'product-details' ||
     activePage === 'checkout' ||
