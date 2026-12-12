@@ -171,6 +171,9 @@ export async function parseJsonResponse<T = any>(
   if (res.status === 403) {
     throw new Error('تم رفض الطلب من الخادم. حدّث الصفحة وحاول مرة أخرى.');
   }
+  if (res.status === 413) {
+    throw new Error('حجم الصور المرسلة كبير على الخادم. اختار صور أصغر وحاول تاني.');
+  }
   if (res.status === 429) {
     throw new Error('محاولات كثيرة متتالية، انتظر قليلاً ثم حاول مرة أخرى.');
   }
@@ -1606,30 +1609,63 @@ export const api = {
     return json.data;
   },
 
+  async deleteUploadedProductImage(
+    user: { id?: string; role?: string; sellerId?: string },
+    fileKey: string
+  ): Promise<void> {
+    const encodedFileKey = fileKey.split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(`${API_BASE}/upload/${encodedFileKey}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(user)
+    });
+    const json = await parseJsonResponse(res);
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'تعذر حذف الصورة التي لم يكتمل رفعها');
+    }
+  },
+
   async uploadProductImages(
     user: { id?: string; role?: string; sellerId?: string },
     imagesDataUris: string[],
     productId?: string
   ): Promise<{ urls: string[]; keys: string[]; productId: string }> {
-    const res = await fetch(`${API_BASE}/upload`, {
-      method: 'POST',
-      headers: getAuthHeaders(user),
-      body: JSON.stringify({
-        images: imagesDataUris,
-        folder: 'products',
-        productId
-      })
-    });
-    const json = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في رفع الصور إلى خدمة التخزين');
+    const uploadedResults: Array<{ url: string; fileKey: string; productId: string }> = [];
+    let resolvedProductId = productId;
+
+    try {
+      for (let index = 0; index < imagesDataUris.length; index += 1) {
+        const mimeSubtype = imagesDataUris[index].match(/^data:image\/(jpeg|png|webp);/i)?.[1]?.toLowerCase();
+        const extension = mimeSubtype === 'jpeg' ? 'jpg' : mimeSubtype || 'webp';
+        const result = await api.uploadProductImage(
+          user,
+          imagesDataUris[index],
+          `product-image-${index + 1}.${extension}`,
+          resolvedProductId
+        );
+        uploadedResults.push(result);
+        resolvedProductId = result.productId;
+      }
+
+      if (!resolvedProductId) {
+        throw new Error('الخادم لم يرجع رقم المنتج بعد رفع الصور');
+      }
+
+      return {
+        urls: uploadedResults.map((result) => result.url),
+        keys: uploadedResults.map((result) => result.fileKey),
+        productId: resolvedProductId
+      };
+    } catch (error) {
+      const cleanupResults = await Promise.allSettled(
+        uploadedResults.map((result) => api.deleteUploadedProductImage(user, result.fileKey))
+      );
+      cleanupResults.forEach((result) => {
+        if (result.status === 'rejected') {
+          console.error('تعذر تنظيف صورة منتج بعد فشل الرفع:', result.reason);
+        }
+      });
+      throw error;
     }
-    const results = json.data as Array<{ url: string; fileKey: string }>;
-    return {
-      urls: results.map(r => r.url),
-      keys: results.map(r => r.fileKey),
-      productId: json.productId || productId
-    };
   },
 
   // Admin API

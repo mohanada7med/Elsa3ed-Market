@@ -131,6 +131,75 @@ type SellerTab =
   | 'promotion'
   | 'reviews';
 
+const MAX_COMPRESSED_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_PRODUCT_IMAGE_EDGE = 1600;
+
+async function prepareProductImage(file: File): Promise<string> {
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('تعذر فتح الصورة المختارة'));
+      image.src = sourceUrl;
+    });
+
+    const scale = Math.min(1, MAX_PRODUCT_IMAGE_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
+    let width = Math.max(1, Math.round(image.naturalWidth * scale));
+    let height = Math.max(1, Math.round(image.naturalHeight * scale));
+    let quality = 0.84;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+      throw new Error('تعذر تجهيز الصورة للرفع، جرب صورة تانية');
+    }
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      canvas.width = width;
+      canvas.height = height;
+      context.drawImage(image, 0, 0, width, height);
+
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob(
+          (result) => result
+            ? resolve(result)
+            : reject(new Error('تعذر ضغط الصورة قبل رفعها')),
+          'image/webp',
+          quality
+        );
+      });
+
+      if (blob.size <= MAX_COMPRESSED_PRODUCT_IMAGE_BYTES) {
+        return await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              resolve(reader.result);
+            } else {
+              reject(new Error('تعذر قراءة الصورة بعد تجهيزها'));
+            }
+          };
+          reader.onerror = () => reject(new Error('تعذر قراءة الصورة بعد تجهيزها'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      if (quality > 0.62) {
+        quality -= 0.1;
+      } else {
+        width = Math.max(1, Math.round(width * 0.85));
+        height = Math.max(1, Math.round(height * 0.85));
+        quality = 0.84;
+      }
+    }
+
+    throw new Error('حجم الصورة كبير ومش قادرين نجهزها للرفع. اختار صورة أصغر.');
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
 export const SellerDashboard: React.FC = () => {
   const {
     activePage,
@@ -405,6 +474,8 @@ export const SellerDashboard: React.FC = () => {
   // Product Images Cloudinary State
   const [selectedImages, setSelectedImages] = useState<Array<{ file?: File; dataUri: string; name: string }>>([]);
   const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [isProcessingImages, setIsProcessingImages] = useState(false);
+  const isProcessingImagesRef = useRef(false);
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -760,23 +831,28 @@ export const SellerDashboard: React.FC = () => {
 
   const [isDragOverDropzone, setIsDragOverDropzone] = useState(false);
 
-  const processImageFiles = (files: FileList | File[]) => {
+  const processImageFiles = async (files: FileList | File[]) => {
     setUploadError(null);
     if (!files || files.length === 0) return;
 
+    if (isProcessingImagesRef.current) {
+      addToast('الصور قيد التجهيز', 'استنى لحد ما تجهيز الصور المختارة يخلص', 'info');
+      return;
+    }
+
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     const maxSizeBytes = 5 * 1024 * 1024;
+    const filesToProcess = Array.from(files);
 
     const currentTotal = selectedImages.length + existingImages.length;
-    if (currentTotal + files.length > 5) {
+    if (currentTotal + filesToProcess.length > 5) {
       const err = `الحد الأقصى لعدد صور المنتج هو ٥ صور (المتبقي لك: ${formatArabicNumber(Math.max(0, 5 - currentTotal))} صور)`;
       setUploadError(err);
       addToast('تنبيه الحد الأقصى', err, 'warning');
       return;
     }
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
+    for (const file of filesToProcess) {
       if (!allowedTypes.includes(file.type)) {
         const err = `الملف "${toArabicDigits(file.name)}" غير مدعوم. الصيغ المدعومة هي JPG، PNG، WebP`;
         setUploadError(err);
@@ -789,16 +865,27 @@ export const SellerDashboard: React.FC = () => {
         addToast('حجم كبير', err, 'error');
         return;
       }
+    }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const dataUri = event.target?.result as string;
-        setSelectedImages((prev) => {
-          if (prev.length + existingImages.length >= 5) return prev;
-          return [...prev, { file, dataUri, name: file.name }];
+    isProcessingImagesRef.current = true;
+    setIsProcessingImages(true);
+    try {
+      const preparedImages: Array<{ file: File; dataUri: string; name: string }> = [];
+      for (const file of filesToProcess) {
+        preparedImages.push({
+          file,
+          dataUri: await prepareProductImage(file),
+          name: file.name
         });
-      };
-      reader.readAsDataURL(file);
+      }
+      setSelectedImages((prev) => [...prev, ...preparedImages]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'تعذر تجهيز الصور للرفع';
+      setUploadError(message);
+      addToast('تعذر تجهيز الصور', message, 'error');
+    } finally {
+      isProcessingImagesRef.current = false;
+      setIsProcessingImages(false);
     }
   };
 
@@ -860,6 +947,13 @@ export const SellerDashboard: React.FC = () => {
     e.preventDefault();
     setUploadError(null);
 
+    if (isProcessingImagesRef.current) {
+      const errMsg = 'استنى لحد ما تجهيز الصور يخلص قبل حفظ المنتج';
+      setUploadError(errMsg);
+      addToast('الصور قيد التجهيز', errMsg, 'info');
+      return;
+    }
+
     if (!title.trim()) {
       addToast('خد بالك', 'اكتب اسم المنتج الأول', 'error');
       return;
@@ -891,6 +985,7 @@ export const SellerDashboard: React.FC = () => {
 
     try {
       let newlyUploadedUrls: string[] = [];
+      let uploadedProductId: string | undefined;
 
       if (selectedImages.length > 0) {
         const dataUris = selectedImages.map((img) => img.dataUri);
@@ -900,6 +995,7 @@ export const SellerDashboard: React.FC = () => {
           editingProduct?.id
         );
         newlyUploadedUrls = uploadRes.urls;
+        uploadedProductId = uploadRes.productId;
       }
 
       const finalImages = [...existingImages, ...newlyUploadedUrls];
@@ -947,6 +1043,7 @@ export const SellerDashboard: React.FC = () => {
       } else {
         await addProduct(
           {
+            id: uploadedProductId,
             title,
             categoryId,
             categoryName: cat?.name || 'فخار وخزف',
@@ -4232,6 +4329,7 @@ export const SellerDashboard: React.FC = () => {
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       multiple
+                      disabled={isProcessingImages}
                       onChange={handleImageFileSelect}
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                     />
@@ -4244,7 +4342,9 @@ export const SellerDashboard: React.FC = () => {
                           اسحب الصور هنا، أو <span className="text-primary dark:text-primary-hover underline font-black">اختارها من جهازك</span>
                         </p>
                         <p className="text-[11px] text-black/60 dark:text-white/70 mt-1">
-                          صيغ مدعومة: JPG، PNG، WebP (حتى ٥ ميجابايت لكل صورة، ٥ صور كحد أقصى)
+                          {isProcessingImages
+                            ? 'جار تجهيز الصور لتسريع الرفع، استنى لحظات...'
+                            : 'صيغ مدعومة: JPG، PNG، WebP (حتى ٥ ميجابايت لكل صورة، ٥ صور كحد أقصى)'}
                         </p>
                       </div>
                     </div>
@@ -4321,7 +4421,7 @@ export const SellerDashboard: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || isUploadingImages}
+                  disabled={isSubmitting || isUploadingImages || isProcessingImages}
                   className="min-h-11 rounded-xl bg-[#6B3A1F] px-7 py-3 text-sm font-bold text-[#FFF9EE] shadow-md transition-colors hover:bg-[#3B1E0E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-hover disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-[#C99444] cursor-pointer sm:rounded-2xl sm:text-xs"
                 >
                   {isSubmitting ? 'جاري الحفظ...' : editingProduct ? 'حفظ التعديلات' : 'إرسال للمراجعة'}
