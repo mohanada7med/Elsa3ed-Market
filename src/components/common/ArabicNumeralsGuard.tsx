@@ -65,6 +65,27 @@ export const ArabicNumeralsGuard: React.FC = () => {
     let cancelled = false;
     let rafId1 = 0;
     let rafId2 = 0;
+    let flushRafId = 0;
+    const pendingNodes = new Set<Node>();
+
+    const flushPending = () => {
+      flushRafId = 0;
+      if (cancelled || pendingNodes.size === 0) return;
+
+      const batch = Array.from(pendingNodes);
+      pendingNodes.clear();
+
+      for (const node of batch) {
+        if (!node.isConnected) continue;
+        normalizeSubtree(node);
+      }
+    };
+
+    const scheduleFlush = () => {
+      if (!flushRafId && !cancelled) {
+        flushRafId = window.requestAnimationFrame(flushPending);
+      }
+    };
 
     // Wait until post-hydration paint so React 19 hydration never sees mutated DOM text nodes
     rafId1 = window.requestAnimationFrame(() => {
@@ -76,12 +97,15 @@ export const ArabicNumeralsGuard: React.FC = () => {
         observer = new MutationObserver((mutations) => {
           for (const mutation of mutations) {
             if (mutation.type === 'characterData' && mutation.target.nodeType === Node.TEXT_NODE) {
-              normalizeTextNode(mutation.target as Text);
+              pendingNodes.add(mutation.target);
             } else if (mutation.type === 'childList') {
               mutation.addedNodes.forEach((addedNode) => {
-                normalizeSubtree(addedNode);
+                pendingNodes.add(addedNode);
               });
             }
+          }
+          if (pendingNodes.size > 0) {
+            scheduleFlush();
           }
         });
 
@@ -97,6 +121,8 @@ export const ArabicNumeralsGuard: React.FC = () => {
       cancelled = true;
       window.cancelAnimationFrame(rafId1);
       window.cancelAnimationFrame(rafId2);
+      if (flushRafId) window.cancelAnimationFrame(flushRafId);
+      pendingNodes.clear();
       observer?.disconnect();
     };
   }, []);

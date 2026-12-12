@@ -5,7 +5,6 @@ import React, {
 } from 'react';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
-import { signInWithGooglePopup } from '../../config/firebase';
 import ForgotPasswordModal from './ForgotPasswordModal';
 import {
   X,
@@ -51,6 +50,12 @@ const MAX_USERNAME_LENGTH = 40;
 ========================================================= */
 
 export const AuthModal: React.FC = () => {
+  const { isAuthModalOpen } = useApp();
+  if (!isAuthModalOpen) return null;
+  return <AuthModalContent />;
+};
+
+const AuthModalContent: React.FC = () => {
   const {
     isAuthModalOpen,
     setIsAuthModalOpen,
@@ -137,128 +142,33 @@ export const AuthModal: React.FC = () => {
   const isBusy = submitting || googleLoading;
 
   /* =========================================================
-     PREVENT BACKGROUND SCROLL
+     PREVENT BACKGROUND SCROLL (LIGHTWEIGHT, NO FIXED-BODY REFLOW)
   ========================================================= */
 
   useEffect(() => {
-    if (!isAuthModalOpen) {
-      const cartDrawerRoot =
-        document.getElementById('cart-drawer-root');
-
-      if (!cartDrawerRoot) {
-        document.body.style.overflow = '';
-        document.documentElement.style.overflow = '';
-        document.body.style.paddingRight = '';
-      }
-
-      return;
-    }
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
 
     const scrollbarWidth =
-      window.innerWidth -
-      document.documentElement.clientWidth;
+      window.innerWidth - document.documentElement.clientWidth;
 
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
     if (scrollbarWidth > 0) {
-      document.body.style.paddingRight =
-        `${scrollbarWidth}px`;
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
 
     return () => {
-      const cartDrawerRoot =
-        document.getElementById('cart-drawer-root');
-
+      const cartDrawerRoot = document.getElementById('cart-drawer-root');
       if (!cartDrawerRoot) {
-        document.body.style.overflow = '';
-        document.documentElement.style.overflow = '';
-        document.body.style.paddingRight = '';
+        document.documentElement.style.overflow = prevHtmlOverflow;
+        document.body.style.overflow = prevBodyOverflow;
+        document.body.style.paddingRight = prevPaddingRight;
       }
     };
-  }, [isAuthModalOpen]);
-
-  /* =========================================================
-     PREVENT BACKGROUND SCROLL (SOLID LOCK)
-  ========================================================= */
-
-  useEffect(() => {
-    if (!isAuthModalOpen) return;
-
-    const scrollbarWidth =
-      window.innerWidth -
-      document.documentElement.clientWidth;
-
-    const scrollY = window.scrollY;
-
-    const originalOverflow =
-      document.body.style.overflow;
-
-    const originalPosition =
-      document.body.style.position;
-
-    const originalTop =
-      document.body.style.top;
-
-    const originalWidth =
-      document.body.style.width;
-
-    const originalPaddingRight =
-      document.body.style.paddingRight;
-
-    const originalHtmlOverflow =
-      document.documentElement.style.overflow;
-
-    document.documentElement.style.overflow =
-      'hidden';
-
-    document.body.style.overflow =
-      'hidden';
-
-    document.body.style.position =
-      'fixed';
-
-    document.body.style.top =
-      `-${scrollY}px`;
-
-    document.body.style.width =
-      '100%';
-
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight =
-        `${scrollbarWidth}px`;
-    }
-
-    return () => {
-      const cartDrawerRoot =
-        document.getElementById('cart-drawer-root');
-
-      if (!cartDrawerRoot) {
-        document.documentElement.style.overflow =
-          originalHtmlOverflow;
-
-        document.body.style.overflow =
-          originalOverflow;
-
-        document.body.style.position =
-          originalPosition;
-
-        document.body.style.top =
-          originalTop;
-
-        document.body.style.width =
-          originalWidth;
-
-        document.body.style.paddingRight =
-          originalPaddingRight;
-
-        window.scrollTo(0, scrollY);
-      }
-    };
-  }, [isAuthModalOpen]);
-
-  if (!isAuthModalOpen) {
-    return null;
-  }
+  }, []);
 
   /* =========================================================
      CLOSE MODAL
@@ -347,21 +257,37 @@ export const AuthModal: React.FC = () => {
 
     setError('');
 
-    const reader =
-      new FileReader();
-
-    reader.onloadend = () => {
-      if (
-        typeof reader.result ===
-        'string'
-      ) {
-        setAvatarPreview(
-          reader.result
-        );
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          setAvatarPreview(canvas.toDataURL('image/jpeg', 0.82));
+        }
+      } catch {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') setAvatarPreview(reader.result);
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
       }
     };
-
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setError('تعذر قراءة الصورة المختارة، جرّب صورة أخرى.');
+    };
+    img.src = objectUrl;
   };
 
   /* =========================================================
@@ -683,6 +609,7 @@ export const AuthModal: React.FC = () => {
 
     try {
       setGoogleLoading(true);
+      const { signInWithGooglePopup } = await import('../../config/firebase');
       const googleRes = await signInWithGooglePopup();
       obtainedIdToken = googleRes.idToken;
       obtainedProfile = {
@@ -877,28 +804,26 @@ export const AuthModal: React.FC = () => {
     rounded-2xl
     border
     border-black/10
-    bg-white/80
+    bg-white
     px-11
     sm:px-12
-    text-[15px]
-    sm:text-[16px]
+    text-[16px]
     font-medium
     text-espresso
     outline-none
-    transition-all
-    duration-200
+    transition-colors
+    duration-150
     placeholder:text-black/35
     focus:border-primary
-    focus:bg-white
-    focus:ring-4
-    focus:ring-primary/10
+    focus:ring-2
+    focus:ring-primary/15
     dark:border-white/10
-    dark:bg-cream/5
+    dark:bg-[#24160E]
     dark:text-cream
     dark:placeholder:text-white/30
     dark:focus:border-primary
-    dark:focus:bg-[#26160D]
-    dark:focus:ring-primary/10
+    dark:focus:bg-[#2A1910]
+    dark:focus:ring-primary/15
   `;
 
   const labelClass = `
@@ -960,27 +885,27 @@ export const AuthModal: React.FC = () => {
     <div
       id="auth-modal-backdrop"
       dir="rtl"
-      onTouchMove={(e) => {
+      onClick={(e) => {
         if (e.target === e.currentTarget) {
-          e.preventDefault();
+          closeModal();
         }
       }}
       className="
         fixed
         inset-0
-        z-[160]
+        z-[750]
         flex
         items-center
         justify-center
         overflow-hidden
-        bg-black/70
+        overscroll-contain
+        bg-black/75
         px-3
         py-3
         sm:px-4
         sm:py-5
         md:px-6
-        backdrop-blur-xl
-        touch-none
+        sm:backdrop-blur-sm
       "
     >
       {/* =====================================================
@@ -998,14 +923,14 @@ export const AuthModal: React.FC = () => {
           sm:max-h-[calc(100dvh-40px)]
           flex-col
           overflow-hidden
-          rounded-[2rem]
+          rounded-[1.75rem]
+          sm:rounded-[2rem]
           border
           border-black/10
           bg-cream
           shadow-2xl
           dark:border-white/10
           dark:bg-espresso-900
-          backdrop-blur-2xl
         "
       >
         {/* =================================================
@@ -1019,7 +944,7 @@ export const AuthModal: React.FC = () => {
             overflow-hidden
             border-b
             border-black/10
-            bg-white/70
+            bg-white/95
             px-4
             pb-4
             pt-4
@@ -1027,8 +952,7 @@ export const AuthModal: React.FC = () => {
             sm:pb-6
             sm:pt-6
             dark:border-white/10
-            dark:bg-[#1c1a17]/80
-            backdrop-blur-xl
+            dark:bg-[#1c1a17]
           "
         >
           <div
@@ -1084,15 +1008,14 @@ export const AuthModal: React.FC = () => {
               rounded-full
               border
               border-black/10
-              bg-white/80
+              bg-white
               text-espresso
-              backdrop-blur-sm
-              transition-all
+              transition-colors
               hover:border-primary
               hover:bg-primary
               hover:text-white
               dark:border-white/10
-              dark:bg-cream/5
+              dark:bg-[#2a1a10]
               dark:text-cream
               dark:hover:border-primary
               dark:hover:bg-primary
@@ -1303,12 +1226,11 @@ export const AuthModal: React.FC = () => {
                     rounded-[1.5rem]
                     border
                     border-black/10
-                    bg-white/60
+                    bg-white/90
                     p-4
                     sm:p-5
                     dark:border-white/10
-                    dark:bg-cream/5
-                    backdrop-blur-xl
+                    dark:bg-white/[0.04]
                   "
                 >
                   <div className="mb-4 flex min-w-0 items-center gap-3 sm:mb-5">
@@ -1435,11 +1357,10 @@ export const AuthModal: React.FC = () => {
                     rounded-2xl
                     border
                     border-black/10
-                    bg-white/50
+                    bg-white/85
                     p-1
                     dark:border-white/10
-                    dark:bg-cream/5
-                    backdrop-blur-xl
+                    dark:bg-white/[0.04]
                   "
                 >
                   <button
@@ -2349,12 +2270,11 @@ export const AuthModal: React.FC = () => {
                         rounded-2xl
                         border
                         border-black/10
-                        bg-white/60
+                        bg-white/90
                         p-3
                         sm:p-4
                         dark:border-white/10
-                        dark:bg-cream/5
-                        backdrop-blur-xl
+                        dark:bg-white/[0.04]
                       "
                     >
                       <button
