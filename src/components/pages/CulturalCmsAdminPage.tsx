@@ -1973,7 +1973,7 @@ const PendingReviewSection: React.FC<PendingReviewSectionProps> = ({
                   <div className="text-[11px] text-primary dark:text-primary-hover flex items-center gap-1 font-bold">
                     <span>المصدر: {item.sourceName}</span>
                     {item.sourceUrl && (
-                      <a href={item.sourceUrl} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">
+                      <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline inline-flex items-center gap-0.5">
                         <span>زيارة المصدر</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>

@@ -13,20 +13,88 @@ import { getRecommendedProducts } from '../services/recommendationService.ts';
 import { getPaymentConfig } from '../services/paymentConfigService.ts';
 import { getPaymobConfig, isIntegrationVerified } from '../services/paymobService.ts';
 import { requireBuyer } from '../middleware/auth.ts';
-import type { AuthenticatedRequest } from '../middleware/auth.ts';
+import type { AuthenticatedRequest, AuthenticatedUser } from '../middleware/auth.ts';
 
 const router = express.Router();
 
+const PRIVATE_SELLER_FIELDS = [
+  'payoutMethod',
+  'payoutAccount',
+  'email',
+  'approvedBy',
+  'rejectionReason',
+  'suspensionReason'
+] as const;
+
+export function isPrivilegedForSeller(seller: any, requester?: AuthenticatedUser): boolean {
+  if (!requester || !seller) return false;
+  if (requester.role === 'admin') return true;
+  const requesterIds = new Set([requester.id, requester.sellerId].filter(Boolean).map(String));
+  return Boolean(
+    (seller.id && requesterIds.has(String(seller.id))) ||
+    (seller.userId && requesterIds.has(String(seller.userId)))
+  );
+}
+
+export function isSellerPubliclyVisible(seller: any, requester?: AuthenticatedUser): boolean {
+  if (!seller) return false;
+  const isApproved = !seller.status || seller.status === 'approved';
+  if (isApproved) return true;
+  if (requester?.role === 'admin') return seller.status !== 'suspended';
+  return isPrivilegedForSeller(seller, requester) && seller.status !== 'suspended';
+}
+
+export function sanitizeSellerForRequester<T extends Record<string, any>>(
+  seller: T,
+  requester?: AuthenticatedUser
+): T {
+  if (!seller || isPrivilegedForSeller(seller, requester)) {
+    return seller;
+  }
+  const sanitized: Record<string, any> = { ...seller };
+  for (const field of PRIVATE_SELLER_FIELDS) {
+    delete sanitized[field];
+  }
+  return sanitized as T;
+}
+
 // GET /api/sellers - Current public list of verified/active sellers
-router.get('/sellers', async (req: Request, res: Response) => {
+router.get('/sellers', async (req: AuthenticatedRequest, res: Response) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
 
+  const requester = req.user;
   const { db, isMongo } = await getDatabase();
   let sellers: any[] = [];
 
   if (isMongo && db) {
     try {
-      sellers = await db.collection('sellers').find({ status: { $ne: 'suspended' } }).toArray();
+      const mongoFilter: Record<string, any> =
+        requester?.role === 'admin'
+          ? { status: { $ne: 'suspended' } }
+          : requester?.id
+            ? {
+                $and: [
+                  { status: { $ne: 'suspended' } },
+                  {
+                    $or: [
+                      { status: 'approved' },
+                      { status: { $exists: false } },
+                      { status: null },
+                      { userId: requester.id },
+                      ...(requester.sellerId ? [{ id: requester.sellerId }] : [])
+                    ]
+                  }
+                ]
+              }
+            : {
+                $or: [
+                  { status: 'approved' },
+                  { status: { $exists: false } },
+                  { status: null }
+                ]
+              };
+
+      sellers = await db.collection('sellers').find(mongoFilter).toArray();
       if (sellers.length > 0) {
         // Count approved products for each seller
         const productCounts = await db.collection('products').aggregate([
@@ -39,10 +107,17 @@ router.get('/sellers', async (req: Request, res: Response) => {
           if (pc._id) countMap.set(String(pc._id), pc.count);
         });
 
-        sellers = sellers.map((s) => ({
-          ...s,
-          productsCount: countMap.get(String(s.id)) ?? countMap.get(String(s.userId)) ?? s.productsCount ?? 0
-        }));
+        sellers = sellers
+          .filter((s) => isSellerPubliclyVisible(s, requester))
+          .map((s) =>
+            sanitizeSellerForRequester(
+              {
+                ...s,
+                productsCount: countMap.get(String(s.id)) ?? countMap.get(String(s.userId)) ?? s.productsCount ?? 0
+              },
+              requester
+            )
+          );
 
         return res.json({ success: true, count: sellers.length, data: sellers });
       }
@@ -51,21 +126,27 @@ router.get('/sellers', async (req: Request, res: Response) => {
     }
   }
 
-  sellers = memoryDb.sellers.filter((s) => s.status !== 'suspended').map((s) => {
-    const pCount = memoryDb.products.filter(
-      (p) => (p.sellerId === s.id || (p as any).userId === s.userId) &&
-             (!p.approvalStatus || p.approvalStatus === 'approved')
-    ).length;
-    return { ...s, productsCount: pCount || s.productsCount || 0 };
-  });
+  sellers = memoryDb.sellers
+    .filter((s) => isSellerPubliclyVisible(s, requester))
+    .map((s) => {
+      const pCount = memoryDb.products.filter(
+        (p) => (p.sellerId === s.id || (p as any).userId === s.userId) &&
+               (!p.approvalStatus || p.approvalStatus === 'approved')
+      ).length;
+      return sanitizeSellerForRequester(
+        { ...s, productsCount: pCount || s.productsCount || 0 },
+        requester
+      );
+    });
 
   res.json({ success: true, count: sellers.length, data: sellers });
 });
 
 // GET /api/sellers/:id - Public single seller details
-router.get('/sellers/:id', async (req: Request, res: Response) => {
+router.get('/sellers/:id', async (req: AuthenticatedRequest, res: Response) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
   const sellerId = req.params.id;
+  const requester = req.user;
 
   const { db, isMongo } = await getDatabase();
   let seller: any = null;
@@ -74,11 +155,19 @@ router.get('/sellers/:id', async (req: Request, res: Response) => {
     try {
       seller = await db.collection('sellers').findOne({ id: sellerId });
       if (seller) {
+        const canView =
+          !seller.status ||
+          seller.status === 'approved' ||
+          isPrivilegedForSeller(seller, requester);
+        if (!canView) {
+          return res.status(404).json({ success: false, error: 'الورشة غير موجودة' });
+        }
+
         const pCount = await db.collection('products').countDocuments({
           sellerId: { $in: [seller.id, seller.userId].filter(Boolean) },
           approvalStatus: { $in: ['approved', undefined, null] }
         });
-        seller.productsCount = pCount;
+        seller = sanitizeSellerForRequester({ ...seller, productsCount: pCount }, requester);
         return res.json({ success: true, data: seller });
       }
       return res.status(404).json({ success: false, error: 'الورشة غير موجودة' });
@@ -90,11 +179,22 @@ router.get('/sellers/:id', async (req: Request, res: Response) => {
   if (!seller) {
     seller = memoryDb.sellers.find((s) => s.id === sellerId);
     if (seller) {
+      const canView =
+        !seller.status ||
+        seller.status === 'approved' ||
+        isPrivilegedForSeller(seller, requester);
+      if (!canView) {
+        return res.status(404).json({ success: false, error: 'الورشة غير موجودة' });
+      }
+
       const pCount = memoryDb.products.filter(
         (p) => (p.sellerId === seller.id || (p as any).userId === seller.userId) &&
                (!p.approvalStatus || p.approvalStatus === 'approved')
       ).length;
-      seller = { ...seller, productsCount: pCount || seller.productsCount || 0 };
+      seller = sanitizeSellerForRequester(
+        { ...seller, productsCount: pCount || seller.productsCount || 0 },
+        requester
+      );
     }
   }
 

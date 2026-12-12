@@ -1757,9 +1757,19 @@ export const api = {
 
   async getSellers(): Promise<Seller[]> {
     try {
+      const token = getStoredToken();
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+        headers['x-auth-token'] = token;
+      }
       const json: ApiResponse<Seller[]> = await dedupedFetch(
         `${API_BASE}/sellers`,
-        { cache: 'no-store' }
+        {
+          cache: 'no-store',
+          credentials: 'include',
+          ...(Object.keys(headers).length > 0 ? { headers } : {})
+        }
       );
       return json.data || [];
     } catch {

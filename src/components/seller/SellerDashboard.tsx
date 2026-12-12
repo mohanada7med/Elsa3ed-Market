@@ -437,11 +437,11 @@ export const SellerDashboard: React.FC = () => {
   const [sellerAvatar, setSellerAvatar] = useState<string>(
     currentSeller?.avatar || currentUser.profileImage?.secureUrl || currentUser.avatar || 'https://res.cloudinary.com/kuana1nl/image/upload/v1788710904/user.jpg'
   );
-  const [sellerPhone, setSellerPhone] = useState(currentSeller?.phone || currentUser.phone || '01012345678');
+  const [sellerPhone, setSellerPhone] = useState(currentSeller?.phone || currentUser.phone || '');
   const [sellerPayoutMethod, setSellerPayoutMethod] = useState<'vodafone_cash' | 'instapay' | 'bank_transfer'>(
     (currentSeller?.payoutMethod as any) || 'vodafone_cash'
   );
-  const [sellerPayoutAccount, setSellerPayoutAccount] = useState(currentSeller?.payoutAccount || '01012345678');
+  const [sellerPayoutAccount, setSellerPayoutAccount] = useState(currentSeller?.payoutAccount || '');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   // Cover Image Selection & Upload State
@@ -468,14 +468,17 @@ export const SellerDashboard: React.FC = () => {
       if (currentSeller.avatar) setSellerAvatar(currentSeller.avatar);
       if (currentSeller.phone) setSellerPhone(currentSeller.phone);
       if (currentSeller.payoutMethod) setSellerPayoutMethod(currentSeller.payoutMethod as any);
-      if (currentSeller.payoutAccount) setSellerPayoutAccount(currentSeller.payoutAccount);
+      if (currentSeller.payoutAccount) {
+        setSellerPayoutAccount(currentSeller.payoutAccount);
+        setPayoutNumber(currentSeller.payoutAccount);
+      }
     }
   }, [currentSeller]);
 
   // Payout request modal state
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
   const [payoutMethod, setPayoutMethod] = useState<'vodafone_cash' | 'instapay'>('vodafone_cash');
-  const [payoutNumber, setPayoutNumber] = useState('01012345678');
+  const [payoutNumber, setPayoutNumber] = useState(currentSeller?.payoutAccount || '');
   const [payoutAmount, setPayoutAmount] = useState(1500);
 
   // Seller review status state
@@ -494,6 +497,13 @@ export const SellerDashboard: React.FC = () => {
       if (data) {
         setSellerStatus(data.status);
         setStatusDetails(data);
+        if (data.payoutMethod) {
+          setSellerPayoutMethod(data.payoutMethod as any);
+        }
+        if (data.payoutAccount) {
+          setSellerPayoutAccount((prev) => prev || data.payoutAccount);
+          setPayoutNumber((prev) => prev || data.payoutAccount);
+        }
         if (data.status === 'approved') {
           currentUser.sellerStatus = 'approved';
         }

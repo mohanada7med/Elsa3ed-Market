@@ -534,7 +534,7 @@ export const AdminReportsManager: React.FC<AdminReportsManagerProps> = ({ onTick
                         key={i}
                         href={att}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-[11px] font-bold text-primary dark:text-primary-hover hover:underline flex items-center gap-1 bg-primary/10 px-2 py-1 rounded-lg"
                       >
                         <ExternalLink className="w-3 h-3" />

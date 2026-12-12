@@ -92,6 +92,8 @@ router.get('/status', requireAuth, async (req: AuthenticatedRequest, res: Respon
         craftSinceYear: sellerDoc.craftSinceYear,
         avatar: sellerDoc.avatar,
         coverImage: sellerDoc.coverImage,
+        payoutMethod: sellerDoc.payoutMethod,
+        payoutAccount: sellerDoc.payoutAccount,
         rejectionReason: sellerDoc.rejectionReason,
         suspensionReason: sellerDoc.suspensionReason,
         joinedDate: sellerDoc.joinedDate

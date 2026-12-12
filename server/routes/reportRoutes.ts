@@ -17,9 +17,10 @@ const router = express.Router();
 router.use(authenticate);
 
 /**
- * Helper to get user info if authenticated or from headers/body
+ * Helper to resolve verified submitter identity.
+ * NEVER trusts unauthenticated x-user-id / body.userId / role headers to prevent IDOR or role spoofing.
  */
-function resolveSubmitter(req: AuthenticatedRequest) {
+export function resolveSubmitter(req: AuthenticatedRequest) {
   if (req.user && req.user.id) {
     return {
       id: req.user.id,
@@ -31,13 +32,19 @@ function resolveSubmitter(req: AuthenticatedRequest) {
     };
   }
   return {
-    id: (req.headers['x-user-id'] as string) || req.body?.userId || 'guest',
-    name: (req.headers['x-user-name'] as string) || req.body?.userName || 'زائر',
-    role: ((req.headers['x-user-role'] as string) || req.body?.userRole || 'guest') as any,
-    phone: (req.headers['x-user-phone'] as string) || req.body?.userPhone || '',
-    email: req.body?.userEmail || '',
-    governorate: req.body?.userGovernorate || ''
+    id: 'guest',
+    name: (req.body?.userName as string) || 'زائر',
+    role: 'guest' as const,
+    phone: (req.body?.userPhone as string) || '',
+    email: (req.body?.userEmail as string) || '',
+    governorate: (req.body?.userGovernorate as string) || ''
   };
+}
+
+export function sanitizeReportForUser<T extends Record<string, any>>(ticket: T): T {
+  if (!ticket) return ticket;
+  const { internalNotes: _internalNotes, ...safeTicket } = ticket;
+  return safeTicket as T;
 }
 
 /**
@@ -122,7 +129,7 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
     return res.status(201).json({
       success: true,
       message: 'تم إرسال بلاغك بنجاح وجاري مراجعته من الإدارة',
-      data: ticket
+      data: sanitizeReportForUser(ticket)
     });
   } catch (err: any) {
     console.error('[ReportRoutes] POST / error:', err);
@@ -133,8 +140,8 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
 /**
  * GET /api/reports/my
  * Get current user's submitted reports.
- * STRICT ISOLATION: Authenticated users only see tickets matching their userId.
- * Guests only see tickets matching specific session ticket IDs.
+ * STRICT ISOLATION: Authenticated users only see tickets matching their verified req.user.id.
+ * Guests only see guest tickets matching specific session ticket IDs.
  */
 router.get('/my', async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -151,7 +158,7 @@ router.get('/my', async (req: AuthenticatedRequest, res: Response) => {
 
     return res.json({
       success: true,
-      data: reports
+      data: reports.map((ticket) => sanitizeReportForUser(ticket))
     });
   } catch (err: any) {
     console.error('[ReportRoutes] GET /my error:', err);
