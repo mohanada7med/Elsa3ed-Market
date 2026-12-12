@@ -14,7 +14,7 @@ import {
   Send,
   CheckCircle2,
   HelpCircle,
-  Truck,
+  PackageCheck,
   RotateCcw,
   Store,
   Compass,
@@ -38,10 +38,10 @@ const FAQS: FaqItem[] = [
   {
     id: 'f-1',
     category: 'shipping',
-    question: 'إزاي بتضمنوا وصول الفخار والخزف والألاباستر سليم من غير كسر؟',
+    question: 'إزاي باتفق على توصيل طلبي؟',
     answer:
-      'كل قطعة بتطلع من ورش الصعيد بتمر بنظام تغليف مصفح ثلاثي الطبقات: طبقة فقاعات هوائية سميكة (Air-Bubble Cushioning)، زوايا كرتونية مقواة عازلة للصدمات، وصناديق خشبية خفيفة للقطع الكبيرة أو الفخار النادر. بنتعامل مع شركات شحن متخصصة في شحن التحف والقطع القابلة للكسر، وفي حال حصل أي كسر لا قدر الله أثناء الشحن، بنتحمل المسؤولية كاملة وبنستبدل القطعة أو نرجع المبلغ فوراً دون أي نقاش.',
-    badge: 'ضمان التغليف المصفح',
+      'بعد تسجيل الطلب، تواصل مع البائع مباشرة للاتفاق على طريقة وموعد وتكلفة التوصيل. المنصة لا تحدد رسوم توصيل ثابتة ولا توفر شركات توصيل.',
+    badge: 'اتفاق مباشر',
   },
   {
     id: 'f-2',
@@ -56,7 +56,7 @@ const FAQS: FaqItem[] = [
     category: 'artisans',
     question: 'أنا حرفي أو صاحب ورشة في الصعيد.. إزاي أعرض شغلي في سوق وَه؟',
     answer:
-      'يا مرحب بيك في دارك! المنصة معمولة مخصوص عشان تفتح باب الرزق والتوثيق لكل أسطى وشيخ كار في محافظات الصعيد. تقدر تدوس على "سجل كبائع حرفي" من القائمة أو تتواصل معانا مباشرة عبر واتساب، وفريقنا المتنقل في محافظات الجنوب هيزور ورشتك، يوثق شغلك ويصور منتجاتك مجاناً بالكامل لمساعدتك في البيع والتوصيل لكل أنحاء مصر والعالم.',
+      'يا مرحب بيك في دارك! المنصة معمولة مخصوص عشان تفتح باب الرزق والتوثيق لكل أسطى وشيخ كار في محافظات الصعيد. تقدر تدوس على "سجل كبائع حرفي" من القائمة أو تتواصل معانا مباشرة عبر واتساب، وفريقنا المتنقل في محافظات الجنوب هيزور ورشتك، يوثق شغلك ويصور منتجاتك مجاناً بالكامل لمساعدتك في البيع.',
     badge: 'باب الورش مفتوح',
   },
   {
@@ -64,15 +64,15 @@ const FAQS: FaqItem[] = [
     category: 'returns',
     question: 'لو القطعة وصلتني وفيها اختلاف عن الصورة، إيه سياسة الإرجاع؟',
     answer:
-      'حقك محفوظ بالكامل ومضمون بعهد الصعيد وقانون حماية المستهلك. لأن المنتجات يدوية، فكل قطعة بتكون متفردة وبها لمسات الصانع الحقيقية، لكن إذا كان هناك عيب واضح أو اختلاف جوهري عن المواصفات، تقدر تطلب الاستبدال أو الإرجاع خلال 14 يوماً من استلام الطلب مع استرداد كامل المبلغ المدفوع ومصاريف الشحن.',
+      'حقك محفوظ بالكامل وفق قانون حماية المستهلك. لأن المنتجات يدوية، فكل قطعة بتكون متفردة وبها لمسات الصانع الحقيقية، لكن إذا كان هناك عيب واضح أو اختلاف جوهري عن المواصفات، تقدر تطلب الاستبدال أو الإرجاع خلال 14 يوماً من استلام الطلب وفق سياسة الاسترجاع.',
     badge: '14 يوم استرجاع',
   },
   {
     id: 'f-5',
     category: 'shipping',
-    question: 'الشحن بياخد وقت قد إيه لمحافظات بحري والقاهرة؟',
+    question: 'هل فيه رسوم ثابتة للتوصيل أو شركات توصيل؟',
     answer:
-      'الطلبيات بتخرج مباشرة من ورش الحرفيين في محافظات الصعيد (قنا، الأقصر، أسوان، سوهاج، أسيوط). التوصيل لمحافظات الصعيد بياخد من يومين إلى 3 أيام عمل، ولمحافظات القاهرة والدلتا من 3 إلى 5 أيام عمل، مع إمكانية تتبع شحنتك لحظة بلحظة عبر صفحة "تتبع الطلبات" برقم الشحنة.',
+      'لا، إجمالي الطلب لا يشمل رسوم توصيل ثابتة، والمنصة لا تتعامل مع شركات توصيل. يتفق البائع والمشتري مباشرة على طريقة وموعد وتكلفة التوصيل.',
   },
   {
     id: 'f-6',
@@ -189,7 +189,7 @@ export const HelpAndContactPage: React.FC = () => {
           </h1>
 
           <p className="max-w-2xl mx-auto text-sm sm:text-base text-[#D6C6B1] leading-relaxed font-normal">
-            إحنا هنا عشان نخدمك كأهل دار. سواء عندك استفسار عن شحنة، بتدور على قطعة معمولة على مزاجك من الورش، أو عاوز تنضم لشيوخ الكار.. رسالتك في عينينا.
+            إحنا هنا عشان نخدمك كأهل دار. سواء عندك استفسار عن طلب، أو بتدور على قطعة معمولة على مزاجك من الورش، أو عاوز تنضم لشيوخ الكار.. رسالتك في عينينا.
           </p>
 
           {/* Quick CTA to Support Chat */}
@@ -376,7 +376,7 @@ export const HelpAndContactPage: React.FC = () => {
                   اكتب رسالتك وطلبك
                 </h3>
                 <p className="text-xs text-[#8C6F53] dark:text-[#D6C6B1] leading-relaxed">
-                  سواء كنت زبون بتسأل عن شحنتك أو حرفي عاوز تعرض شغلك الأصيل، اكتب بياناتك وهنتواصل معاك.
+                  سواء كنت زبون بتسأل عن طلبك أو حرفي عاوز تعرض شغلك الأصيل، اكتب بياناتك وهنتواصل معاك.
                 </p>
               </div>
 
@@ -466,7 +466,7 @@ export const HelpAndContactPage: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, subjectType: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 text-xs focus:outline-none focus:border-primary transition-colors"
                   >
-                    <option value="order_inquiry">استفسار عن طلب أو تتبع شحنة</option>
+                    <option value="order_inquiry">استفسار عن طلب أو تنسيق التوصيل</option>
                     <option value="artisan_join">أنا صانع وعاوز انضم لسوق وه</option>
                     <option value="custom_order">طلب قطعة يدوية بمواصفات خاصة</option>
                     <option value="wholesale">طلبات الجملة والتوريدات الفندقية</option>
@@ -505,16 +505,16 @@ export const HelpAndContactPage: React.FC = () => {
               </form>
             </div>
 
-            {/* Track order quick shortcut */}
+            {/* Order follow-up shortcut */}
             <div className="p-5 rounded-2xl bg-[#C99444]/10 border border-[#C99444]/30 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0">
-                  <Truck className="w-5 h-5" />
+                  <PackageCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-cairo font-bold text-sm text-[#3B1E0E] dark:text-[#FFF9EE]">بتدور على شحنتك؟</h4>
+                  <h4 className="font-cairo font-bold text-sm text-[#3B1E0E] dark:text-[#FFF9EE]">تحتاج تتابع طلبك؟</h4>
                   <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">
-                    تابع مسار شحنتك خطوة بخطوة من الورشة لحد باب بيتك.
+                    تابع حالة الطلب واتفق مع البائع على طريقة التوصيل.
                   </p>
                 </div>
               </div>
@@ -523,7 +523,7 @@ export const HelpAndContactPage: React.FC = () => {
                 onClick={() => setActivePage('orders')}
                 className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-[#B37A2B] transition-colors shrink-0 cursor-pointer"
               >
-                تتبع طلبيتك
+                متابعة طلبي
               </button>
             </div>
           </div>
@@ -545,7 +545,7 @@ export const HelpAndContactPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { id: 'all', label: 'الكل' },
-                  { id: 'shipping', label: 'الشحن والتغليف' },
+                  { id: 'shipping', label: 'التوصيل' },
                   { id: 'quality', label: 'أصل الصنعة' },
                   { id: 'artisans', label: 'للحرفيين' },
                   { id: 'returns', label: 'الإرجاع والضمان' },

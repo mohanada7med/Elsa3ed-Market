@@ -21,6 +21,7 @@ interface ArtisanLiteDashboardProps {
   orders: Order[];
   sellerProducts: Product[];
   categories: Category[];
+  createSellerCategory: (name: string) => Promise<Category>;
   updateOrderStatus: (orderId: string, newStatus: OrderStatus, note?: string) => Promise<void>;
   addProduct: (productData: Partial<Product>, initialStatus?: ProductStatus) => Promise<any>;
   onSwitchToAdvanced: () => void;
@@ -33,6 +34,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
   orders,
   sellerProducts,
   categories,
+  createSellerCategory,
   updateOrderStatus,
   addProduct,
   onSwitchToAdvanced,
@@ -47,6 +49,9 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [stockCount, setStockCount] = useState('1');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
@@ -119,7 +124,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
         message = 'بدأ تجهيز الطلب في الورشة';
       } else if (order.status === 'processing') {
         nextStatus = 'shipped';
-        message = 'تم تجهيز الطلب وهو الآن في طريقه لشركة الشحن';
+        message = 'تم تجهيز الطلب، واتفق مع المشتري على طريقة وموعد التوصيل';
       } else if (order.status === 'shipped') {
         nextStatus = 'delivered';
         message = 'تم تأكيد تسليم الطلب للعميل بنجاح';
@@ -180,6 +185,32 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleCreateCategory = async () => {
+    const name = newCategoryName.trim();
+    if (!name) {
+      addToast('اسم التصنيف مطلوب', 'اكتب اسم التصنيف الجديد الأول', 'warning');
+      return;
+    }
+
+    setIsCreatingCategory(true);
+    try {
+      const created = await createSellerCategory(name);
+      setCategoryId(created.id);
+      setNewCategoryName('');
+      setIsAddingCategory(false);
+    } catch (error) {
+      addToast('تعذر إضافة التصنيف', error instanceof Error ? error.message : 'حاول مرة أخرى', 'error');
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  };
+
+  const openQuickAddProduct = () => {
+    setIsAddingCategory(false);
+    setNewCategoryName('');
+    setIsAddingProduct(true);
   };
 
   return (
@@ -272,7 +303,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={() => setIsAddingProduct(true)}
+          onClick={openQuickAddProduct}
           className="flex min-h-14 w-full py-3 px-5 rounded-2xl bg-primary hover:bg-[#8A4A28] text-white font-black text-base shadow-md flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
         >
           <Plus className="w-6 h-6" aria-hidden="true" />
@@ -298,7 +329,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
             </p>
             <button
               type="button"
-              onClick={() => setIsAddingProduct(true)}
+              onClick={openQuickAddProduct}
               className="mt-4 min-h-12 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-[#8A4A28] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
             >
               إضافة أول منتج
@@ -449,6 +480,34 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingCategory((isOpen) => !isOpen)}
+                    className="mt-2 text-sm font-bold text-primary hover:underline dark:text-amber-300"
+                  >
+                    {isAddingCategory ? 'إلغاء إضافة تصنيف' : '+ مش لاقي التصنيف؟ أضف تصنيف جديد'}
+                  </button>
+                  {isAddingCategory && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="اسم التصنيف الجديد"
+                        aria-label="اسم التصنيف الجديد"
+                        maxLength={60}
+                        className="min-h-11 min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 py-2.5 text-right text-sm dark:border-white/10 dark:bg-[#1A120B]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreateCategory}
+                        disabled={isCreatingCategory}
+                        className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isCreatingCategory ? 'بيتحفظ...' : 'إضافة'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -523,7 +582,7 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
               لا توجد طلبات واردة حالياً
             </p>
             <p className="text-sm text-black/55 dark:text-white/55">
-              بمجرد أن يشتري أي عميل من ورشتك، سيظهر طلبه هنا فوراً مع زر تأكيد الشحن.
+              بمجرد أن يشتري أي عميل من ورشتك، سيظهر طلبه هنا لتحديث حالته والتنسيق معه مباشرة.
             </p>
           </div>
         ) : (
@@ -599,8 +658,8 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
                           </>
                         ) : order.status === 'processing' ? (
                           <>
-                            <Truck className="h-5 w-5" aria-hidden="true" />
-                            <span>تأكيد شحن الطلب</span>
+                            <Package className="h-5 w-5" aria-hidden="true" />
+                            <span>تنسيق التوصيل</span>
                           </>
                         ) : (
                           <>

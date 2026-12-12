@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useApp } from '../../context/AppContext.tsx';
-import { Product, OrderStatus, ProductStatus, Category, Review, CraftStory, Seller, Governorate, CraftReel, Shipment, DiscountCoupon } from '../../types.ts';
+import { Product, OrderStatus, ProductStatus, Category, Review, CraftStory, Seller, Governorate, CraftReel, DiscountCoupon } from '../../types.ts';
 import { api, wahApi } from '../../services/api.ts';
 import { craftReelsService } from '../../services/craftReelsService.ts';
 import { AdminPayouts } from './AdminPayouts.tsx';
@@ -26,7 +26,6 @@ import {
   Tag,
   Percent,
   Plus,
-  Truck,
   Users,
   Search,
   Filter,
@@ -626,18 +625,11 @@ export const AdminDashboard: React.FC = () => {
   const [rejectingOrderId, setRejectingOrderId] = useState<string | null>(null);
   const [paymentRejection, setPaymentRejection] = useState<{ orderId: string; reason: string } | null>(null);
 
-  const [trackingModalOrder, setTrackingModalOrder] = useState<any | null>(null);
-
-  const handleViewOrderTracking = (order: any) => {
-    setTrackingModalOrder(order);
-  };
-
-
   const handleAdminVerifyPayment = async (orderId: string) => {
     setVerifyingOrderId(orderId);
     try {
       await api.adminVerifyOrderPayment(currentUser, orderId);
-      addToast('تم تأكيد الدفع', 'تم التحقق من استلام التحويل وتأكيد الطلب للشحن بنجاح', 'success');
+      addToast('تم تأكيد الدفع', 'تم التحقق من استلام التحويل وتأكيد الطلب بنجاح', 'success');
       await refreshOrders();
     } catch (err: any) {
       addToast('خطأ في التأكيد', err?.message || 'تعذر تأكيد استلام الدفعة', 'error');
@@ -1603,9 +1595,9 @@ export const AdminDashboard: React.FC = () => {
         },
         {
           id: 'orders' as const,
-          label: 'مراقبة الشحنات والطلبات',
-          sublabel: `${orders.length} طلبية شحن وتوصيل`,
-          icon: Truck,
+          label: 'متابعة الطلبات',
+          sublabel: `${orders.length} طلب على المنصة`,
+          icon: Package,
           elementId: 'admin-tab-orders'
         },
       ]
@@ -1721,7 +1713,7 @@ export const AdminDashboard: React.FC = () => {
     { id: 'overview' as const, label: 'المؤشرات', icon: TrendingUp },
     { id: 'approvals' as const, label: 'فحص المنتجات', icon: Package, badge: pendingProducts.length },
     { id: 'sellers' as const, label: 'الورش', icon: Store, badge: pendingSellersCount },
-    { id: 'orders' as const, label: 'الشحنات', icon: Truck },
+    { id: 'orders' as const, label: 'الطلبات', icon: Package },
     { id: 'reports' as const, label: 'البلاغات والشكاوى', icon: AlertTriangle, badge: pendingReportsCount > 0 ? pendingReportsCount : undefined },
     { id: 'craft-reels' as const, label: 'الريلز', icon: Film },
     { id: 'weekly-story' as const, label: 'حكاية الأسبوع', icon: Sparkles },
@@ -2621,16 +2613,16 @@ export const AdminDashboard: React.FC = () => {
                 >
                   <div className="flex items-start justify-between">
                     <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <Truck className="w-5 h-5" />
+                      <Package className="w-5 h-5" />
                     </div>
                     <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${activeTab === 'orders' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-cream/5 text-black/60 dark:text-white/60'
                       }`}>
                       {orders.length} طلب
                     </span>
                   </div>
-                  <h4 className="font-black text-sm mt-3">الشحنات والطلبات</h4>
+                  <h4 className="font-black text-sm mt-3">الطلبات</h4>
                   <p className={`text-xs mt-1 ${activeTab === 'orders' ? 'text-white/80' : 'text-black/60 dark:text-white/60'}`}>
-                    تتبع مسار شحن الطرود وتأكيد الاستلام
+                    متابعة حالة الطلبات وتأكيد استلامها
                   </p>
                   <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
                     <span className="font-bold">{orders.filter(o => o.status === 'processing').length} جاري التجهيز</span>
@@ -2784,7 +2776,7 @@ export const AdminDashboard: React.FC = () => {
                   <div>
                     <h2 className="font-black text-lg text-white dark:text-primary dark:text-primary-hover">نظرة عامة على شغل المنصة</h2>
                     <p className="text-xs text-white dark:text-white mt-0.5">
-                      متابعة حية للمستخدمين، المبيعات، ورش الصعيد، طابور الاعتماد وشحنات المحافظات
+                      متابعة حية للمستخدمين، المبيعات، ورش الصعيد، وطابور الاعتماد والطلبات
                     </p>
                     {lastAdminRefreshAt && (
                       <p className="mt-1 text-[10px] text-white/70 dark:text-white/60">
@@ -2880,12 +2872,12 @@ export const AdminDashboard: React.FC = () => {
                     className="bg-surface backdrop-blur-xl p-5 rounded-2xl border border-border shadow-sm text-foreground hover:border-primary/50 transition-all cursor-pointer"
                     title="اضغط للانتقال لإدارة الطلبات"
                   >
-                    <span className="text-xs text-foreground-secondary block mb-1">طلبات الشحن المتنفذة</span>
-                    <span className="text-2xl font-black text-foreground font-black">{activeOrders.length} شحنة</span>
+                    <span className="text-xs text-foreground-secondary block mb-1">الطلبات النشطة</span>
+                    <span className="text-2xl font-black text-foreground font-black">{activeOrders.length} طلب</span>
                     <span className="text-[10px] text-foreground-secondary block mt-1">
                       {activeOrders.length > 0
-                        ? `${orders.filter((o) => o.status === 'delivered').length} شحنة اتسلّمت خلاص`
-                        : 'شحن مباشر من الورش'}
+                        ? `${orders.filter((o) => o.status === 'delivered').length} طلب تم استلامه`
+                        : 'طلبات قيد التجهيز'}
                     </span>
                   </div>
                 </div>
@@ -4280,7 +4272,7 @@ export const AdminDashboard: React.FC = () => {
               <div className="bg-surface backdrop-blur-xl rounded-[2rem] border border-border p-6 shadow-sm space-y-6 text-foreground">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
                   <div>
-                    <h3 className="font-bold text-base text-foreground">طلبات وشحنات المنصة</h3>
+                    <h3 className="font-bold text-base text-foreground">طلبات المنصة</h3>
                     <p className="text-xs text-black/60 dark:text-white/60">متابعة الأوردرات والتأكد من تحويلات الفلوس (إنستاباي / فودافون كاش)</p>
                   </div>
 
@@ -4341,9 +4333,8 @@ export const AdminDashboard: React.FC = () => {
                         <th className="py-3 px-4 font-bold">بيانات التحويل</th>
                         <th className="py-3 px-4 font-bold">المبلغ</th>
                         <th className="py-3 px-4 font-bold">حالة الدفع</th>
-                        <th className="py-3 px-4 font-bold">بوليصة الشحن</th>
                         <th className="py-3 px-4 font-bold">حالة الأوردر</th>
-                        <th className="py-3 px-4 font-bold text-center">التأكيد والشحن</th>
+                        <th className="py-3 px-4 font-bold text-center">تأكيد الدفع وإدارة الطلب</th>
                       </tr>
                     </thead>
 
@@ -4389,7 +4380,7 @@ export const AdminDashboard: React.FC = () => {
                                   </span>
                                 ) : (
                                   <span className="text-emerald-700 flex items-center gap-1">
-                                    <Truck className="w-3.5 h-3.5" />
+                                    <Wallet className="w-3.5 h-3.5" />
                                     عند الاستلام
                                   </span>
                                 )}
@@ -4428,28 +4419,6 @@ export const AdminDashboard: React.FC = () => {
                                 )}
                               </td>
                               <td className="py-3 px-4">
-                                {ord.trackingNumber ? (
-                                  <div className="flex flex-col gap-1">
-                                    <span className="px-2 py-0.5 rounded-md font-black text-[10px] font-bold bg-black/5 dark:bg-white/5 text-gray-800 dark:text-gray-200 border border-black/10 dark:border-white/10 inline-flex items-center gap-1 w-fit">
-                                      <Truck className="w-3 h-3 text-primary dark:text-primary-hover" />
-                                      <span>{ord.shippingProvider ? `${ord.shippingProvider}: ` : ''}<span data-western-digits="true" dir="ltr">{ord.trackingNumber}</span></span>
-                                    </span>
-                                    <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleViewOrderTracking(ord)}
-                                        className="text-primary dark:text-primary-hover hover:underline cursor-pointer"
-                                        title="عرض تفاصيل الشحنة"
-                                      >
-                                        تفاصيل الشحنة
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <span className="text-[10px] text-gray-400 font-medium">لم يُسجّل شحن بعد</span>
-                                )}
-                              </td>
-                              <td className="py-3 px-4">
                                 <select
 
                                   value={ord.status}
@@ -4473,7 +4442,7 @@ export const AdminDashboard: React.FC = () => {
                                   <option value="pending">جديد (Pending)</option>
                                   <option value="confirmed">متأكد (Confirmed)</option>
                                   <option value="processing">بيتجهز (Processing)</option>
-                                  <option value="shipped">في الطريق (Shipped)</option>
+                                  <option value="shipped">تم التنسيق على التوصيل</option>
                                   <option value="delivered">اتسلم (Delivered)</option>
                                   <option value="cancelled">ملغي (Cancelled)</option>
                                 </select>
@@ -5994,9 +5963,9 @@ export const AdminDashboard: React.FC = () => {
               onClick={() => handleSelectTab('orders')}
               className={`p-2.5 rounded-full transition-all cursor-pointer ${activeTab === 'orders' ? 'bg-primary text-white shadow-xs' : 'text-white/70 hover:text-white'
                 }`}
-              title="الطلبات والشحنات"
+              title="الطلبات"
             >
-              <Truck className="w-4 h-4" />
+              <Package className="w-4 h-4" />
             </button>
 
             <button
@@ -6269,7 +6238,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-xs text-black/60 dark:text-white/60 leading-relaxed">
                   {selectedSellerForAction.action === 'reject'
                     ? 'اكتب سبب واضح لرفض طلب انضمام الورشة، عشان يظهر للأسطى في حسابه.'
-                    : 'اكتب سبب وقف الورشة (زي: ملاحظات على الجودة أو تأخير في الشحن)، ومنتجاتها هتختفي مؤقتاً.'}
+                    : 'اكتب سبب وقف الورشة (زي: ملاحظات على الجودة أو تأخير في تجهيز الطلبات)، ومنتجاتها هتختفي مؤقتاً.'}
                 </p>
 
                 <div>
@@ -7948,110 +7917,6 @@ export const AdminDashboard: React.FC = () => {
               setAdminSelectedReelPreviewId(null);
             }}
           />
-        )}
-        {/* Shipment Tracking Modal */}
-        {trackingModalOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <div className="bg-background w-full max-w-lg rounded-3xl border border-border shadow-2xl p-6 space-y-6 text-foreground">
-              <div className="flex items-center justify-between border-b border-border pb-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center font-black shadow-sm">
-                    🚚
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-base">تتبع مسار الشحنة</h3>
-                    <span className="text-xs text-black/60 dark:text-white/60 font-black">
-                      الطلب <span data-western-digits="true" dir="ltr">#{trackingModalOrder.orderNumber}</span>
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setTrackingModalOrder(null)}
-                  className="w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center hover:bg-black/10 transition cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                {/* Tracking Number & Quick Links */}
-                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-amber-800 dark:text-amber-300 font-bold block">مرجع الشحنة (Reference):</span>
-                    <span data-western-digits={trackingModalOrder.trackingNumber ? 'true' : undefined} dir={trackingModalOrder.trackingNumber ? 'ltr' : undefined} className="font-black text-base font-black text-amber-950 dark:text-amber-100 inline-block">
-                      {trackingModalOrder.trackingNumber || 'غير متوفر'}
-                    </span>
-                    <span className="text-[11px] font-bold text-gray-500 block mt-0.5">
-                      طريقة الشحن: شحن مباشر بالتنسيق بين الورشة والمشتري
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const trk = trackingModalOrder.trackingNumber || '';
-                        if (trk) {
-                          navigator.clipboard.writeText(trk);
-                          addToast('تم النسخ', 'تم نسخ رقم التتبع للحافظة', 'info');
-                        }
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-surface border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1 cursor-pointer"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>نسخ</span>
-                    </button>
-                    {trackingModalOrder.trackingUrl && (
-                      <a
-                        href={trackingModalOrder.trackingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>رابط التتبع</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-
-                {/* Status State */}
-                <div className="p-4 rounded-2xl bg-surface border border-border space-y-1">
-                  <span className="text-[10px] text-gray-500 font-bold">الحالة الحالية:</span>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="font-bold text-sm text-foreground">
-                      {trackingModalOrder.status || 'قيد المتابعة والتوصيل'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Recipient Details */}
-                <div className="p-4 rounded-2xl bg-surface border border-border space-y-1.5 text-xs">
-                  <span className="text-[10px] text-gray-500 font-bold block">عنوان التسليم والمستلم:</span>
-                  <div className="font-bold text-foreground">
-                    {trackingModalOrder.shippingAddress?.fullName || trackingModalOrder.buyerName}
-                    <span className="text-gray-500 font-normal mr-2">
-                      (<span data-western-digits="true" dir="ltr">{trackingModalOrder.shippingAddress?.phone || trackingModalOrder.buyerPhone}</span>)
-                    </span>
-                  </div>
-                  <div className="text-black/70 dark:text-white/70">
-                    {trackingModalOrder.shippingAddress?.governorate} - {trackingModalOrder.shippingAddress?.city} - {trackingModalOrder.shippingAddress?.streetAddress}
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setTrackingModalOrder(null)}
-                  className="px-6 py-2.5 bg-black/5 dark:bg-white/10 hover:bg-black/10 rounded-xl font-bold text-xs cursor-pointer transition"
-                >
-                  إغلاق النافذة
-                </button>
-              </div>
-            </div>
-          </div>
         )}
       </div>
     </div>

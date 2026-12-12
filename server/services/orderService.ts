@@ -49,7 +49,7 @@ export async function createOrder(
     items
   } = input;
 
-  // 1. Validate shipping address fields
+  // 1. Validate delivery address fields
   if (!shippingAddress.fullName || !shippingAddress.fullName.trim()) {
     throw new Error('اسم المستلم مطلوب');
   }
@@ -57,19 +57,19 @@ export async function createOrder(
     throw new Error('رقم هاتف المستلم مطلوب');
   }
   if (!shippingAddress.governorate) {
-    throw new Error('المحافظة مطلوبة لتحديد مسار الشحن');
+    throw new Error('المحافظة مطلوبة لإكمال عنوان التوصيل');
   }
   if (!shippingAddress.city || !shippingAddress.streetAddress) {
     throw new Error('يرجى ملء تفاصيل العنوان بدقة (المدينة والشارع)');
   }
 
   // 2. Fetch buyer's validated cart
-  let cartSummary = await getCart(buyer.id, discountCode, shippingAddress.governorate);
+  let cartSummary = await getCart(buyer.id, discountCode);
 
   // If server-side cart is empty but request payload provided items (e.g. client cart session), synchronize them
   if (cartSummary.items.length === 0 && items && items.length > 0) {
     await syncCart(buyer.id, items);
-    cartSummary = await getCart(buyer.id, discountCode, shippingAddress.governorate);
+    cartSummary = await getCart(buyer.id, discountCode);
   }
 
   if (cartSummary.items.length === 0) {
@@ -179,8 +179,6 @@ export async function createOrder(
   const uniqueNum = Math.floor(100000 + Math.random() * 900000);
   const orderNumber = `SAED-${uniqueNum}`;
   const orderId = `ord-${Date.now()}`;
-  const trackingNumber = `EG-SAED-${Math.floor(1000 + Math.random() * 9000)}`;
-
   const nowIso = new Date().toISOString();
 
   const isOnlinePaymob = ['paymob', 'paymob_card', 'paymob_wallet'].includes(paymentMethod);
@@ -211,16 +209,16 @@ export async function createOrder(
         },
         {
           status: 'shipped' as OrderStatus,
-          title: 'الشحن من محافظات الصعيد',
-          description: 'شحن وتوصيل مباشر بالتنسيق بين الورشة والمشتري',
-          time: 'خلال 48 ساعة',
+          title: 'التنسيق على التوصيل',
+          description: 'يتفق البائع والمشتري مباشرة على طريقة وموعد التوصيل',
+          time: 'بالاتفاق بين الطرفين',
           done: false
         },
         {
           status: 'delivered' as OrderStatus,
-          title: 'التسليم للمشتري',
-          description: 'توصيل الطلب إلى باب المنزل',
-          time: 'خلال 3 - 4 أيام عمل',
+          title: 'تم استلام الطلب',
+          description: 'يؤكد المشتري استلام طلبه',
+          time: 'بعد التوصيل',
           done: false
         }
       ]
@@ -248,16 +246,16 @@ export async function createOrder(
         },
         {
           status: 'shipped' as OrderStatus,
-          title: 'الشحن من محافظات الصعيد',
-          description: 'شحن وتوصيل مباشر بالتنسيق بين الورشة والمشتري',
-          time: 'خلال 48 ساعة',
+          title: 'التنسيق على التوصيل',
+          description: 'يتفق البائع والمشتري مباشرة على طريقة وموعد التوصيل',
+          time: 'بالاتفاق بين الطرفين',
           done: false
         },
         {
           status: 'delivered' as OrderStatus,
-          title: 'التسليم للمشتري',
-          description: 'توصيل الطلب إلى باب المنزل',
-          time: 'خلال 3 - 4 أيام عمل',
+          title: 'تم استلام الطلب',
+          description: 'يؤكد المشتري استلام طلبه',
+          time: 'بعد التوصيل',
           done: false
         }
       ];
@@ -291,7 +289,7 @@ export async function createOrder(
         ? `REF-${Math.floor(100000 + Math.random() * 900000)}`
         : undefined),
     subtotal: cartSummary.subtotal,
-    shippingFee: cartSummary.shippingFee,
+    shippingFee: 0,
     discountAmount: cartSummary.discountAmount,
     discountCode: cartSummary.discountCode,
     ...(sellerTipAmount > 0
@@ -303,7 +301,6 @@ export async function createOrder(
     total: cartSummary.total + sellerTipAmount,
     createdAt: nowIso,
     updatedAt: nowIso,
-    trackingNumber,
     timeline,
     sellerIds: distinctSellerIds
   };
@@ -569,7 +566,7 @@ export async function cancelBuyerOrder(
   }
 
   if (order.status !== 'pending' && order.status !== 'review' && order.status !== 'confirmed') {
-    throw new Error('لا يمكن إلغاء الطلب بعد أن بدأ الحرفي بتجهيزه أو شحنه');
+    throw new Error('لا يمكن إلغاء الطلب بعد أن بدأ الحرفي بتجهيزه أو تم التنسيق على توصيله');
   }
 
   const { db, isMongo } = await getDatabase();
@@ -765,7 +762,7 @@ export async function updateSellerOrderStatus(
     order.timeline.push({
       status: newStatus,
       title: `تحديث الحالة إلى ${newStatus}`,
-      description: note || 'تم تحديث مسار الشحن',
+      description: note || 'تم تحديث حالة الطلب',
       time: 'الآن',
       done: true
     });
@@ -800,9 +797,9 @@ export async function updateSellerOrderStatus(
       pending: 'قيد الانتظار',
       confirmed: 'تم تأكيد طلبك',
       processing: 'جاري تجهيز طلبك في الورشة',
-      shipped: 'تم شحن طلبك وهو في الطريق إليك',
-      out_for_delivery: 'خرج طلبك للتوصيل',
-      delivered: 'تم توصيل طلبك بنجاح',
+      shipped: 'تم الاتفاق على توصيل طلبك',
+      out_for_delivery: 'طلبك في طريقه إليك',
+      delivered: 'تم استلام طلبك بنجاح',
       cancelled: 'تم إلغاء الطلب'
     };
     const statusLabel = statusLabels[newStatus] || newStatus;
@@ -896,14 +893,13 @@ export async function getAdminOrders(filters?: {
 }
 
 /**
- * Admin: Update order status, payment status, and tracking number
+ * Admin: Update order status and payment status
  */
 export async function updateAdminOrderStatus(
   admin: AuthenticatedUser,
   orderId: string,
   newStatus?: OrderStatus,
-  paymentStatus?: PaymentStatus,
-  trackingNumber?: string
+  paymentStatus?: PaymentStatus
 ): Promise<OrderDocument> {
   const { db, isMongo } = await getDatabase();
 
@@ -953,10 +949,6 @@ export async function updateAdminOrderStatus(
     order.paymentStatus = paymentStatus;
   }
 
-  if (trackingNumber) {
-    order.trackingNumber = trackingNumber;
-  }
-
   order.updatedAt = new Date().toISOString();
 
   if (isMongo && db) {
@@ -968,7 +960,6 @@ export async function updateAdminOrderStatus(
             status: order.status,
             cancellationReason: order.cancellationReason,
             paymentStatus: order.paymentStatus,
-            trackingNumber: order.trackingNumber,
             updatedAt: order.updatedAt,
             timeline: order.timeline
           }
@@ -990,15 +981,12 @@ export async function updateAdminOrderStatus(
       pending: 'قيد الانتظار',
       confirmed: 'تم تأكيد طلبك',
       processing: 'جاري تجهيز طلبك في الورشة',
-      shipped: 'تم شحن طلبك وهو في الطريق إليك',
-      out_for_delivery: 'خرج طلبك للتوصيل',
-      delivered: 'تم توصيل طلبك بنجاح',
+      shipped: 'تم الاتفاق على توصيل طلبك',
+      out_for_delivery: 'طلبك في طريقه إليك',
+      delivered: 'تم استلام طلبك بنجاح',
       cancelled: 'تم إلغاء الطلب'
     };
-    let notifMsg = `تم تحديث حالة طلبك #${order.orderNumber} إلى "${statusLabels[order.status] || order.status}".`;
-    if (trackingNumber) {
-      notifMsg += ` رقم التتبع: ${trackingNumber}`;
-    }
+    const notifMsg = `تم تحديث حالة طلبك #${order.orderNumber} إلى "${statusLabels[order.status] || order.status}".`;
     await createNotification({
       userId: order.buyerId,
       recipientId: order.buyerId,
@@ -1007,7 +995,7 @@ export async function updateAdminOrderStatus(
       type: 'order_status',
       link: 'orders',
       recipientRole: 'buyer',
-      metadata: { orderId: order.id, orderNumber: order.orderNumber, status: order.status, trackingNumber }
+      metadata: { orderId: order.id, orderNumber: order.orderNumber, status: order.status }
     });
 
     if (order.status === 'cancelled') {
@@ -1125,7 +1113,7 @@ export async function adminVerifyOrderPayment(
     userId: order.buyerId,
     recipientId: order.buyerId,
     title: 'تم تأكيد استلام دفعتك بنجاح',
-    message: `تم تأكيد استلام دفعتك للطلب #${order.orderNumber} بقيمة ${order.total.toLocaleString('ar-EG')} ج.م عبر ${methodLabel}، وجاري تجهيز الشحنة من الورش.`,
+    message: `تم تأكيد استلام دفعتك للطلب #${order.orderNumber} بقيمة ${order.total.toLocaleString('ar-EG')} ج.م عبر ${methodLabel}، وجاري تجهيز طلبك من الورشة.`,
     type: 'system',
     link: 'buyer-orders',
     recipientRole: 'buyer',

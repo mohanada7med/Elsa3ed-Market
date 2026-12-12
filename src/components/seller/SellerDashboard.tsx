@@ -207,6 +207,7 @@ export const SellerDashboard: React.FC = () => {
     sellerProducts,
     refreshSellerProducts,
     addProduct,
+    createSellerCategory,
     submitProductForReview,
     updateProduct,
     deleteProduct,
@@ -455,6 +456,9 @@ export const SellerDashboard: React.FC = () => {
   // Form Fields for Product
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('cat-pottery');
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [price, setPrice] = useState<number | ''>('');
   const [originalPrice, setOriginalPrice] = useState<number | ''>('');
   const [stockCount, setStockCount] = useState<number | ''>('');
@@ -760,6 +764,8 @@ export const SellerDashboard: React.FC = () => {
     setEditingProduct(null);
     setTitle('');
     setCategoryId(categories[0]?.id || 'cat-pottery');
+    setIsAddingCategory(false);
+    setNewCategoryName('');
     setPrice('');
     setOriginalPrice('');
     setStockCount('');
@@ -789,6 +795,8 @@ export const SellerDashboard: React.FC = () => {
     setEditingProduct(prod);
     setTitle(prod.title);
     setCategoryId(prod.categoryId);
+    setIsAddingCategory(false);
+    setNewCategoryName('');
     setPrice(prod.price);
     setOriginalPrice(
       prod.originalPrice && prod.originalPrice > prod.price ? prod.originalPrice : ''
@@ -1085,6 +1093,26 @@ export const SellerDashboard: React.FC = () => {
     } finally {
       setIsSubmitting(false);
       setIsUploadingImages(false);
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    const name = newCategoryName.trim();
+    if (!name) {
+      addToast('اسم التصنيف مطلوب', 'اكتب اسم التصنيف الجديد الأول', 'warning');
+      return;
+    }
+
+    setIsCreatingCategory(true);
+    try {
+      const created = await createSellerCategory(name);
+      setCategoryId(created.id);
+      setNewCategoryName('');
+      setIsAddingCategory(false);
+    } catch (error) {
+      addToast('تعذر إضافة التصنيف', error instanceof Error ? error.message : 'حاول مرة أخرى', 'error');
+    } finally {
+      setIsCreatingCategory(false);
     }
   };
 
@@ -1386,7 +1414,7 @@ export const SellerDashboard: React.FC = () => {
         },
         {
           id: 'messages',
-          label: 'المراسلات والشحن',
+          label: 'المراسلات',
           sublabel: 'التواصل مع المشترين والدعم',
           icon: MessageSquare,
           badge: chatUnreadCount > 0 ? formatArabicNumber(chatUnreadCount) : undefined,
@@ -1805,6 +1833,7 @@ export const SellerDashboard: React.FC = () => {
           orders={orders}
           sellerProducts={sellerProducts}
           categories={categories}
+          createSellerCategory={createSellerCategory}
           updateOrderStatus={updateOrderStatus}
           addProduct={addProduct}
           onSwitchToAdvanced={() => handleLayoutChange('sidebar')}
@@ -3986,6 +4015,34 @@ export const SellerDashboard: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingCategory((isOpen) => !isOpen)}
+                    className="mt-2 text-sm font-bold text-primary hover:underline dark:text-amber-300"
+                  >
+                    {isAddingCategory ? 'إلغاء إضافة تصنيف' : '+ مش لاقي التصنيف؟ أضف تصنيف جديد'}
+                  </button>
+                  {isAddingCategory && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        type="text"
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="اسم التصنيف الجديد"
+                        aria-label="اسم التصنيف الجديد"
+                        maxLength={60}
+                        className="min-h-11 min-w-0 flex-1 rounded-xl border border-black/15 bg-white/80 px-3 py-2.5 text-right text-sm text-espresso outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 dark:border-white/20 dark:bg-[#2B2119] dark:text-[#FFF9EE]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleCreateCategory}
+                        disabled={isCreatingCategory}
+                        className="min-h-11 shrink-0 rounded-xl bg-primary px-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isCreatingCategory ? 'بيتحفظ...' : 'إضافة'}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* محافظة المنشأ الأصيلة (10 محافظات صعيدية) */}

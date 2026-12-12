@@ -88,12 +88,12 @@ export const normalizeOrder = (ord: any): Order => {
     paymentReference: ord.paymentReference,
     paymentUrl: ord.paymentUrl,
     subtotal: ord.subtotal || 0,
-    shippingFee: ord.shippingFee ?? 45,
+    shippingFee: ord.shippingFee ?? 0,
     discountAmount: ord.discountAmount || 0,
     total: ord.total || 0,
     createdAt: ord.createdAt || new Date().toISOString(),
     updatedAt: ord.updatedAt || new Date().toISOString(),
-    trackingNumber: ord.trackingNumber || `EG-SAED-${Math.floor(1000 + Math.random() * 9000)}`,
+    trackingNumber: ord.trackingNumber || undefined,
     timeline: Array.isArray(ord.timeline) && ord.timeline.length > 0 ? ord.timeline : [
       { status: ord.status || 'pending', title: 'تم استلام الطلب', description: 'تم إنشاء الطلب بنجاح', time: 'الآن', done: true },
     ],
@@ -183,7 +183,6 @@ export const PAGE_ROUTES: Record<ActivePage, string> = {
   'admin-discounts': '/admin-discounts',
   'admin-reports': '/admin-reports',
   'admin-audit-logs': '/admin-audit-logs',
-  'admin-shipping': '/admin-shipping',
   'admin-settings': '/admin-settings',
 
   'admin-media': '/admin-media',

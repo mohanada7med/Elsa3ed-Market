@@ -285,7 +285,7 @@ export const DynamicBreadcrumbs: React.FC = () => {
     } else if (activePage === 'orders') {
       items.push({
         id: 'orders',
-        label: 'تتبع الطلبات والشحنات',
+        label: 'متابعة الطلبات',
         url: `${origin}/orders`,
         isCurrent: true
       });

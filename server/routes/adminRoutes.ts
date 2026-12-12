@@ -657,14 +657,13 @@ router.get('/orders', async (req: AuthenticatedRequest, res: Response) => {
 router.put('/orders/:id/status', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const orderId = req.params.id;
-    const { status, paymentStatus, trackingNumber } = req.body;
+    const { status, paymentStatus } = req.body;
 
     const updatedOrder = await updateAdminOrderStatus(
       req.user!,
       orderId,
       status,
-      paymentStatus,
-      trackingNumber
+      paymentStatus
     );
 
     res.json({

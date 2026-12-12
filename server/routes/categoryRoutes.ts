@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
-import { getAllCategories, getCategoryById } from '../services/categoryService.ts';
+import { getAllCategories, getCategoryById, createCategory } from '../services/categoryService.ts';
+import { requireSeller, type AuthenticatedRequest } from '../middleware/auth.ts';
 
 const router = express.Router();
 
@@ -20,6 +21,25 @@ router.get('/', async (req: Request, res: Response) => {
       success: false,
       error: 'حدث خطأ أثناء جلب تصنيفات المنتجات',
       code: 'SERVER_ERROR'
+    });
+  }
+});
+
+// POST /api/categories - Create a category for a seller's product
+router.post('/', requireSeller, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const created = await createCategory(req.user!, { name: req.body?.name });
+    res.status(201).json({
+      success: true,
+      message: 'تم إضافة التصنيف بنجاح',
+      data: created
+    });
+  } catch (error: any) {
+    console.error('Error creating seller category:', error);
+    res.status(400).json({
+      success: false,
+      error: error.message || 'فشل في إنشاء التصنيف',
+      code: 'CATEGORY_ERROR'
     });
   }
 });

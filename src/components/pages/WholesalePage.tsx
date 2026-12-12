@@ -158,7 +158,7 @@ export const WholesalePage: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-cream/80 leading-relaxed max-w-2xl font-light">
-              نوفر للفنادق والمنتجعات السياحية، معارض الديكور الداخلي، البازارات، والشركات حلول توريد متكاملة للكميات الكبيرة من أشهر ورش الصعيد مع إمكانية النقش والتخصيص وشحن الشاحنات الآمن.
+              نوفر للفنادق والمنتجعات السياحية، معارض الديكور الداخلي، البازارات، والشركات حلول توريد متكاملة للكميات الكبيرة من أشهر ورش الصعيد مع إمكانية النقش والتخصيص والاتفاق المباشر على التسليم.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
@@ -208,8 +208,8 @@ export const WholesalePage: React.FC = () => {
               <div className="w-10 h-10 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center mx-auto">
                 <Truck className="w-5 h-5" />
               </div>
-              <p className="text-xl sm:text-2xl font-black text-white">شحن وتصدير</p>
-              <p className="text-xs text-white/70">توصيل شاحنات مجهز لكافة الموانئ والمحافظات</p>
+              <p className="text-xl sm:text-2xl font-black text-white">توريد بالجملة</p>
+              <p className="text-xs text-white/70">تنسيق التسليم مباشرة مع الورشة</p>
             </div>
 
             <div className="bg-white/5 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white/10 text-center space-y-2">
@@ -256,7 +256,7 @@ export const WholesalePage: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>توصيل سريع خلال 3-5 أيام عمل</span>
+                <span>موعد وتكلفة التوصيل بالاتفاق المباشر</span>
               </li>
             </ul>
           </div>

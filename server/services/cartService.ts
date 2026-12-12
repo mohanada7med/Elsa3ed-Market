@@ -5,7 +5,6 @@ import type {
   PopulatedCartItem,
   ProductDocument
 } from '../models/types.ts';
-import { calculateShipping } from './shippingService.ts';
 import { validateAndCalculateDiscount } from './discountService.ts';
 import { getEffectiveUnitPrice } from '../utils/wholesalePricing.ts';
 
@@ -15,7 +14,6 @@ export interface CartSummary {
   items: PopulatedCartItem[];
   cartCount: number;
   subtotal: number;
-  shippingFee: number;
   discountAmount: number;
   discountCode?: string;
   total: number;
@@ -96,8 +94,7 @@ async function saveRawCart(cart: CartDocument): Promise<void> {
  */
 export async function getCart(
   buyerId: string,
-  couponCode?: string,
-  governorate?: string
+  couponCode?: string
 ): Promise<CartSummary> {
   const rawCart = await getRawCart(buyerId);
   const { db, isMongo } = await getDatabase();
@@ -179,9 +176,6 @@ export async function getCart(
     });
   }
 
-  // Shipping calculation
-  const shippingInfo = calculateShipping(subtotal, governorate);
-
   // Discount calculation
   const discountResult = await validateAndCalculateDiscount(couponCode, subtotal);
   if (couponCode && !discountResult.valid && discountResult.message) {
@@ -189,7 +183,7 @@ export async function getCart(
   }
 
   const discountAmount = discountResult.valid ? discountResult.discountAmount : 0;
-  const total = Math.max(0, subtotal + shippingInfo.fee - discountAmount);
+  const total = Math.max(0, subtotal - discountAmount);
 
   return {
     id: rawCart.id,
@@ -197,7 +191,6 @@ export async function getCart(
     items: populatedItems,
     cartCount,
     subtotal,
-    shippingFee: shippingInfo.fee,
     discountAmount,
     discountCode: discountResult.valid && discountResult.coupon ? discountResult.coupon.code : undefined,
     total,

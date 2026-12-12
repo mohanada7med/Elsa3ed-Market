@@ -36,10 +36,10 @@ const BUYER_QUICK_INQUIRIES = [
 ];
 
 const BUYER_TO_SELLER_QUICK_INQUIRIES = [
-  'السلام عليكم، أود التنسيق حول موعد وطريقة شحن طلبي',
-  'هل القطعة متوفرة حالياً وما هي مدة التجهيز والتوصيل؟',
-  'أرجو التأكد من التغليف الآمن للقطعة قبل الشحن',
-  'هل يمكن تحديد موعد مناسب لاستلام الشحنة؟'
+  'السلام عليكم، أود الاتفاق على موعد وطريقة توصيل طلبي',
+  'هل القطعة متوفرة حالياً ومتى تكون جاهزة؟',
+  'أود التأكد من تفاصيل تجهيز القطعة قبل التوصيل',
+  'هل يمكن تحديد موعد مناسب لاستلام الطلب؟'
 ];
 
 const SELLER_QUICK_INQUIRIES = [
@@ -49,10 +49,10 @@ const SELLER_QUICK_INQUIRIES = [
 ];
 
 const SELLER_TO_BUYER_QUICK_REPLIES = [
-  'أهلاً بك، جاري تجهيز طلبك حالياً وسننسق معك موعد الشحن والتوصيل.',
-  'تم تغليف القطعة بأمان، هل يناسبك الاستلام غداً أم في وقت محدد؟',
-  'برجاء تأكيد العنوان التفصيلي ورقم الهاتف المتاح لاستلام الشحنة.',
-  'تم شحن طلبك مباشرة ويمكنك متابعة التحديثات معنا هنا أولاً بأول.'
+  'أهلاً بك، جاري تجهيز طلبك وسنتفق معك على طريقة وموعد التوصيل.',
+  'تم تجهيز القطعة، ما الموعد المناسب لاستلام الطلب؟',
+  'برجاء تأكيد عنوان التوصيل ورقم الهاتف المتاح.',
+  'تم الاتفاق على التوصيل ويمكنك متابعة حالة الطلب هنا.'
 ];
 
 const ADMIN_QUICK_REPLIES = [
@@ -595,7 +595,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
     } else if (isSeller) {
       displayPartnerName = selectedConv.buyerName || 'عميل المنصة';
       displayPartnerAvatar = selectedConv.buyerAvatar || '';
-      displayPartnerRoleLabel = 'مشتري — تنسيق الشحن';
+      displayPartnerRoleLabel = 'مشتري — تنسيق الطلب';
       isPartnerAdmin = false;
     } else {
       displayPartnerName = selectedConv.sellerName || 'ورشة حرفية';
@@ -944,7 +944,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
                     </div>
                     <div className="flex items-center gap-1 text-[10px] text-stone-500 dark:text-amber-200/50">
                       <Lock className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
-                      <span>{isPartnerAdmin ? 'قناة دعم رسمية مشفرة' : 'تواصل مباشر لتنسيق الطلب والشحن'}</span>
+                      <span>{isPartnerAdmin ? 'قناة دعم رسمية مشفرة' : 'تواصل مباشر لتنسيق الطلب والتوصيل'}</span>
                     </div>
                   </div>
                 </div>
@@ -1157,7 +1157,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
                         {isPartnerAdmin
                           ? 'اكتب استفسارك لإدارة منصة وَه في الأسفل'
                           : isSeller
-                            ? 'تواصل مع المشتري لترتيب موعد وتفاصيل الشحن والتوصيل'
+                            ? 'تواصل مع المشتري للاتفاق على موعد وطريقة التوصيل'
                             : 'اكتب رسالتك للبائع أو الورشة في الأسفل'}
                       </p>
                     </div>

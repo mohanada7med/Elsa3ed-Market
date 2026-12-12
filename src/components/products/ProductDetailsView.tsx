@@ -15,7 +15,6 @@ import {
   Star,
   Sparkles,
   MapPin,
-  Truck,
   ShieldCheck,
   Store,
   ChevronRight,
@@ -1623,7 +1622,7 @@ export const ProductDetailsView: React.FC = () => {
                         openChatWithArtisan({
                           sellerId: product.sellerId,
                           productId: product.id,
-                          initialMessage: `السلام عليكم، أود التواصل مع الورشة حول منتج "${product.title}" وموعد وتفاصيل الشحن.`,
+                          initialMessage: `السلام عليكم، أود التواصل مع الورشة حول منتج "${product.title}" والاتفاق على طريقة وموعد التوصيل.`,
                         })
                       }
                       className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-4 text-xs font-bold text-[#7b542b] transition hover:bg-primary/10 dark:border-[#C99444]/20 dark:bg-[#C99444]/5 dark:text-primary dark:text-primary-hover dark:hover:bg-primary-hover/10"
@@ -1722,13 +1721,13 @@ export const ProductDetailsView: React.FC = () => {
                     dark:bg-cream/[0.025]
                   "
                 >
-                  <Truck
+                  <MapPin
                     size={16}
                     className="text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover"
                   />
 
                   <div className="mt-2 text-[9px] font-bold text-black/50 dark:text-white/40">
-                    توصيل لباب البيت
+                    التوصيل باتفاق مباشر
                   </div>
                 </div>
 
@@ -1891,7 +1890,7 @@ export const ProductDetailsView: React.FC = () => {
                   ['desc', 'الحكاية والوصف'],
                   ['specs', 'المواصفات'],
                   ['reviews', `التقييمات (${productReviews.length})`],
-                  ['shipping', 'الشحن والتغليف'],
+                  ['shipping', 'التوصيل'],
                 ].map(([key, label]) => (
                   <button
                     key={key}
@@ -2505,7 +2504,7 @@ export const ProductDetailsView: React.FC = () => {
                 </div>
               )}
 
-              {/* Shipping */}
+              {/* Delivery coordination */}
 
               {activeTab === 'shipping' && (
                 <div>
@@ -2519,11 +2518,11 @@ export const ProductDetailsView: React.FC = () => {
                         dark:text-primary dark:text-primary-hover
                       "
                     >
-                      DELIVERY & PACKAGING
+                      DELIVERY COORDINATION
                     </div>
 
                     <h3 className="mt-2 text-2xl font-black">
-                      القطعة هتوصلك بأمان
+                      اتفق مع البائع على توصيل القطعة
                     </h3>
                   </div>
 
@@ -2545,13 +2544,11 @@ export const ProductDetailsView: React.FC = () => {
                       />
 
                       <h4 className="mt-4 text-sm font-black">
-                        التغليف الآمن
+                        تجهيز المنتج
                       </h4>
 
                       <p className="mt-3 text-xs leading-7 text-black/50 dark:text-white/40">
-                        يتم تجهيز القطع بعناية واستخدام
-                        التغليف المناسب لطبيعة المنتج
-                        لتقليل احتمالات التلف أثناء النقل.
+                        يتولى البائع تجهيز القطعة وتغليفها بما يناسب طبيعتها قبل التوصيل.
                       </p>
                     </div>
 
@@ -2566,31 +2563,18 @@ export const ProductDetailsView: React.FC = () => {
                         dark:bg-cream/[0.02]
                       "
                     >
-                      <Truck
+                      <MapPin
                         size={22}
                         className="text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover"
                       />
 
                       <h4 className="mt-4 text-sm font-black">
-                        التوصيل
+                        طريقة وموعد التوصيل
                       </h4>
 
-                      <ul className="mt-3 space-y-2 text-xs leading-7 text-black/50 dark:text-white/40">
-                        <li className="wah-num">
-                          • القاهرة والجيزة والإسكندرية:
-                          ٤٨–٧٢ ساعة.
-                        </li>
-
-                        <li className="wah-num">
-                          • باقي المحافظات: ٣–٤ أيام عمل
-                          تقريباً.
-                        </li>
-
-                        <li>
-                          • المناطق البعيدة: حسب شركة
-                          التوصيل.
-                        </li>
-                      </ul>
+                      <p className="mt-3 text-xs leading-7 text-black/50 dark:text-white/40">
+                        تواصل مع البائع للاتفاق مباشرة على طريقة وموعد وتكلفة التوصيل. لا تفرض المنصة رسوم توصيل ثابتة ولا توفر شركات توصيل.
+                      </p>
                     </div>
                   </div>
                 </div>

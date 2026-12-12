@@ -188,7 +188,6 @@ interface AppContextType {
   clearCart: () => void;
   cartCount: number;
   cartSubtotal: number;
-  shippingFee: number;
   appliedDiscount: DiscountCoupon | null;
   applyDiscountCode: (code: string) => Promise<{ success: boolean; message: string }>;
   removeDiscountCode: () => void;
@@ -222,6 +221,7 @@ interface AppContextType {
 
   // Product Actions
   addProduct: (productData: Partial<Product>, initialStatus?: ProductStatus) => Promise<Product>;
+  createSellerCategory: (name: string) => Promise<Category>;
   submitProductForReview: (productId: string) => Promise<Product>;
   updateProduct: (id: string, updates: Partial<Product>) => Promise<Product | void>;
   deleteProduct: (id: string) => Promise<void>;
@@ -1716,11 +1716,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
     }, 0);
   }, [cart]);
 
-  const shippingFee = useMemo(() => {
-    if (cart.length === 0) return 0;
-    return cartSubtotal >= 1000 ? 0 : 45;
-  }, [cart, cartSubtotal]);
-
   const cartDiscountAmount = useMemo(() => {
     if (!appliedDiscount) return 0;
     if (cartSubtotal < appliedDiscount.minOrderValue) return 0;
@@ -1732,8 +1727,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
   }, [cartSubtotal, appliedDiscount]);
 
   const cartTotal = useMemo(() => {
-    return Math.max(0, cartSubtotal + shippingFee - cartDiscountAmount);
-  }, [cartSubtotal, shippingFee, cartDiscountAmount]);
+    return Math.max(0, cartSubtotal - cartDiscountAmount);
+  }, [cartSubtotal, cartDiscountAmount]);
 
   // Cart operations
   const addToCart = async (product: Product, quantity = 1) => {
@@ -2197,6 +2192,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
       console.error('Error adding product:', err);
       throw err;
     }
+  };
+
+  const createSellerCategory = async (name: string): Promise<Category> => {
+    const created = await api.createSellerCategory(
+      { id: currentUser.id, role: currentRole, sellerId: currentUser.sellerId || currentUser.id },
+      { name }
+    );
+    setCategories((prev) => prev.some((category) => category.id === created.id) ? prev : [...prev, created]);
+    addToast('تمت إضافة التصنيف', `تمت إضافة تصنيف "${created.name}" بنجاح`, 'success');
+    return created;
   };
 
   const submitProductForReview = async (productId: string): Promise<Product> => {
@@ -3015,7 +3020,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
         clearCart,
         cartCount,
         cartSubtotal,
-        shippingFee,
         appliedDiscount,
         applyDiscountCode,
         removeDiscountCode,
@@ -3046,6 +3050,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
         setSelectedSort,
 
         addProduct,
+        createSellerCategory,
         submitProductForReview,
         updateProduct,
         deleteProduct,

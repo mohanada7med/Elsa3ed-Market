@@ -253,7 +253,7 @@ export interface Order {
   paymentReceiptUrl?: string;
   paymentUrl?: string;
   subtotal: number;
-  shippingFee: number;
+  shippingFee?: number;
   discountAmount: number;
   discountCode?: string;
   sellerTipAmount?: number;
@@ -263,131 +263,10 @@ export interface Order {
   total: number;
   createdAt: string;
   updatedAt: string;
-  trackingNumber: string;
-  shippingProvider?: string;
-  shipmentId?: string;
-  shipmentStatus?: ShipmentStatus;
-  codCollectionStatus?: CODCollectionStatus;
-  sellerSettlementStatus?: SellerSettlementStatus;
+  trackingNumber?: string;
   timeline: OrderTimelineItem[];
   sellerIds: string[];
 }
-
-export type ShipmentStatus =
-  | 'not_booked'
-  | 'booked'
-  | 'awaiting_pickup'
-  | 'picked_up'
-  | 'in_transit'
-  | 'out_for_delivery'
-  | 'delivered'
-  | 'failed'
-  | 'refused'
-  | 'returned'
-  | 'cancelled';
-
-export type CODCollectionStatus =
-  | 'not_applicable'
-  | 'pending_collection'
-  | 'collected_by_carrier'
-  | 'settled_to_seller'
-  | 'remitted_to_wah';
-
-export type SellerSettlementStatus =
-  | 'pending'
-  | 'ready_for_payout'
-  | 'requested'
-  | 'paid'
-  | 'on_hold';
-
-export interface ShippingCompany {
-  id: string;
-  name: string;
-  code: string;
-  bookingMethod: 'external_booking' | 'carrier_api' | 'manual_dispatch';
-  trackingUrlTemplate?: string;
-  websiteUrl?: string;
-  contactPhone?: string;
-  supportEmail?: string;
-  coverageGovernorates: string[];
-  pickupTerms?: string;
-  notes?: string;
-  isActive: boolean;
-  isApproved: boolean;
-  approvedAt?: string;
-  approvedBy?: string;
-  hasApiIntegration: boolean;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface ShipmentTrackingEvent {
-  id: string;
-  status: ShipmentStatus;
-  title: string;
-  description: string;
-  location?: string;
-  timestamp: string;
-  actorId: string;
-  actorName: string;
-  actorRole: 'seller' | 'admin' | 'carrier_webhook' | 'system';
-  source: 'seller_portal' | 'admin_portal' | 'carrier_api' | 'system';
-  proofNote?: string;
-  proofDocumentUrl?: string;
-}
-
-export interface Shipment {
-  id: string;
-  orderId: string;
-  orderNumber: string;
-  sellerId: string;
-  sellerName: string;
-  sellerGovernorate: string;
-  buyerId: string;
-  buyerName: string;
-  buyerPhone: string;
-  shippingAddress: OrderAddress;
-  companyId: string;
-  companyName: string;
-  companyCode: string;
-  bookingMethod: 'external_booking' | 'carrier_api' | 'manual_dispatch';
-  trackingNumber: string;
-  shippingLabelRef?: string;
-  trackingUrl?: string;
-  actualShippingCost: number;
-  bookingDate: string;
-  handoverDate?: string;
-  estimatedDeliveryDate?: string;
-  actualDeliveryDate?: string;
-  status: ShipmentStatus;
-  paymentMethod: PaymentMethod;
-  paymentStatus: PaymentStatus;
-  codAmount: number;
-  codCollectionStatus: CODCollectionStatus;
-  sellerSettlementStatus: SellerSettlementStatus;
-  itemCount: number;
-  itemsSummary: string;
-  notes?: string;
-  failureReason?: string;
-  proofOfDeliveryNote?: string;
-  proofOfDeliveryUrl?: string;
-  isReshipment?: boolean;
-  events: ShipmentTrackingEvent[];
-  createdAt: string;
-  updatedAt: string;
-  createdBy: string;
-}
-
-export interface ShippingConfig {
-  id: string;
-  defaultPackageType?: 'Small' | 'Medium' | 'Large';
-  freeShippingThreshold: number;
-  upperEgyptShippingFee: number;
-  otherGovernoratesShippingFee: number;
-  updatedAt: string;
-  updatedBy: string;
-}
-
 
 export interface ReviewReply {
   message: string;
@@ -560,7 +439,6 @@ export type ActivePage =
   | 'admin-discounts'
   | 'admin-reports'
   | 'admin-audit-logs'
-  | 'admin-shipping'
   | 'market'
 
   | 'profile'
@@ -1335,8 +1213,6 @@ export interface PlatformSettingsDoc {
   siteTagline: string;
   contactEmail: string;
   contactPhone: string;
-  shippingFlatRate: number;
-  freeShippingThreshold: number;
   featuredGovernorates: string[];
   featuredCrafts: string[];
   featuredStories: string[];

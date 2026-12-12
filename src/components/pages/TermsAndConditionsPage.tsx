@@ -25,7 +25,7 @@ export const TermsAndConditionsPage: React.FC = () => {
     { id: 'covenant', title: 'عهد الصنعة والمقدمة' },
     { id: 'handicraft-nature', title: 'طبيعة الحرف اليدوية وتفردها' },
     { id: 'orders-pricing', title: 'الطلبات، الأسعار، والدفع' },
-    { id: 'shipping-delivery', title: 'الشحن، التغليف، والمعاينة' },
+    { id: 'shipping-delivery', title: 'التوصيل، التغليف، والمعاينة' },
     { id: 'returns-refunds', title: 'سياسة الاستبدال والاسترجاع' },
     { id: 'artisan-rights', title: 'ميثاق حماية الورش والحرفيين' },
     { id: 'intellectual-property', title: 'الملكية الفكرية وأرشيف التراث' },
@@ -168,7 +168,7 @@ export const TermsAndConditionsPage: React.FC = () => {
               </div>
               <ul className="list-disc list-inside space-y-2 text-[#8C6F53] dark:text-[#D6C6B1] pr-2">
                 <li><strong>شفافية الأسعار:</strong> الأسعار المعروضة على المنصة هي أسعار عادلة تصدر بالتنسيق المباشر مع أصحاب الورش لضمان حصول الصانع على حقه الكريم كاملاً.</li>
-                <li><strong>لا توجد رسوم خفية:</strong> قيمة المنتج وتكلفة الشحن تظهر بوضوح تام في شاشة السلة والدفع قبل تأكيد الطلب.</li>
+                <li><strong>الإجمالي:</strong> يعرض إجمالي الطلب قيمة المنتجات والخصومات فقط. يتفق البائع والمشتري مباشرة على طريقة وموعد وتكلفة التوصيل، ولا تحدد المنصة رسومًا ثابتة.</li>
                 <li><strong>طرق الدفع المعتمدة:</strong> الدفع عند الاستلام كاش بعد المعاينة، الدفع الإلكتروني بالبطاقات، المحافظ الإلكترونية (فودافون كاش وغيرها)، وتطبيق InstaPay.</li>
                 <li><strong>طلبات الجملة والمقاسات الخاصة:</strong> في طلبيات التوريد أو التصنيع بالطلب، يتم الاتفاق على دفعة مقدمة لتوفير المواد الخام للورشة.</li>
               </ul>
@@ -179,20 +179,20 @@ export const TermsAndConditionsPage: React.FC = () => {
               <div className="flex items-center gap-2 text-primary dark:text-primary-hover font-bold">
                 <Truck className="w-5 h-5 text-blue-500" />
                 <h2 className="font-cairo font-black text-xl sm:text-2xl text-[#3B1E0E] dark:text-[#FFF9EE]">
-                  4. الشحن، التغليف، وحق المعاينة
+                  4. التوصيل والتغليف وحق المعاينة
                 </h2>
               </div>
               <p className="text-[#8C6F53] dark:text-[#D6C6B1]">
-                نحرص على أن تصلك تحفك وقطعك التراثية في أبهى صورة:
+                يتفق البائع والمشتري مباشرة على طريقة وموعد وتكلفة توصيل الطلب. المنصة لا تحدد رسوم توصيل ثابتة ولا توفر أو تختار شركات توصيل.
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 space-y-1">
-                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">تغليف مصفح للكسر</h4>
-                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">تغليف فقاعي وصناديق مدعمة خاصة بالفخار والألاباستر والزجاج المعشق.</p>
+                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">تجهيز القطعة</h4>
+                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">يتولى البائع تجهيز المنتج وتغليفه بما يناسب طبيعته قبل التوصيل.</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 space-y-1">
-                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">حق المعاينة قبل الاستلام</h4>
-                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">يحق للمشتري فحص الطرد خارجياً وداخلياً بحضور مندوب التوصيل للتأكد من سلامته.</p>
+                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">تأكيد تفاصيل التوصيل</h4>
+                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">على الطرفين الاتفاق على تفاصيل التوصيل وأي تكلفة مرتبطة به مباشرة قبل إتمامه.</p>
                 </div>
               </div>
             </article>
@@ -210,7 +210,7 @@ export const TermsAndConditionsPage: React.FC = () => {
               </p>
               <ul className="list-disc list-inside space-y-2 text-[#8C6F53] dark:text-[#D6C6B1] pr-2">
                 <li><strong>فترة الـ 14 يوماً:</strong> يمكنك طلب استرجاع أو استبدال أي منتج خلال 14 يوماً من تاريخ الاستلام بشرط بقاء المنتج بحالته الأصلية وتغليفه الأصلي.</li>
-                <li><strong>حالات الكسر أو التلف أثناء الشحن:</strong> نتحمل كامل التعويض فوراً؛ نقوم إما بإرسال قطعة جديدة بديلة أو استرداد كامل المبلغ المدفوع دون أي مصاريف إضافية على العميل.</li>
+                <li><strong>حالات تلف المنتج:</strong> يتم التعامل مع طلبات التلف أو اختلاف المنتج وفق قانون حماية المستهلك وسياسة الاسترجاع المعمول بها.</li>
                 <li><strong>الطلبيات المخصصة بالاسم أو المقاس الخاص:</strong> المنتجات التي تم تفصيلها أو نقش اسم المشتري عليها خصيصاً لا تخضع للاسترجاع إلا في حال وجود عيب مصنعي صريح.</li>
               </ul>
             </article>

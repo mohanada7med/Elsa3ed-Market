@@ -139,17 +139,6 @@ class MemoryStore {
     updatedAt: new Date().toISOString(),
     updatedBy: 'النظام'
   };
-  shippingConfig: import('../models/types.ts').ShippingConfigDocument = {
-    id: 'platform_shipping_config',
-    defaultPackageType: 'Small',
-    freeShippingThreshold: 1000,
-    upperEgyptShippingFee: 45,
-    otherGovernoratesShippingFee: 55,
-    updatedAt: new Date().toISOString(),
-    updatedBy: 'النظام'
-  };
-  shippingCompanies: import('../models/types.ts').ShippingCompanyDocument[] = [];
-  shipments: import('../models/types.ts').ShipmentDocument[] = [];
   craftReels: any;
 }
 export const memoryDb = new MemoryStore();
@@ -654,27 +643,11 @@ async function seedMongoDatabase(database: Db) {
       database.collection('messages').createIndex({ conversationId: 1, createdAt: 1 }),
       database.collection('messages').createIndex({ receiverId: 1, isRead: 1 }),
 
-      // Shipping & Logistics Indexes
-      database.collection('shipping_companies').createIndex({ id: 1 }, { unique: true }),
-      database.collection('shipping_companies').createIndex({ code: 1 }, { unique: true }),
-      database.collection('shipping_companies').createIndex({ isActive: 1, isApproved: 1 }),
-      database.collection('shipments').createIndex({ id: 1 }, { unique: true }),
-      database.collection('shipments').createIndex({ orderId: 1 }),
-      database.collection('shipments').createIndex({ sellerId: 1, createdAt: -1 }),
-      database.collection('shipments').createIndex({ status: 1, createdAt: -1 }),
-      database.collection('shipments').createIndex({ trackingNumber: 1 })
     ];
 
 
     // Execute non-blocking batch indexing in background
     await Promise.allSettled(indexOperations);
-
-    // Shipping companies have been removed in favor of direct seller-to-buyer shipping coordination
-    try {
-      await database.collection('shipping_companies').deleteMany({});
-    } catch (shipCleanErr) {
-      Logger.warn('[MongoDB] Shipping companies cleanup non-fatal error:', shipCleanErr);
-    }
 
     // Safely migrate and enrich heritage places schema without altering existing data
     await runHeritagePlacesMigration(database);

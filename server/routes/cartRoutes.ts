@@ -20,12 +20,11 @@ router.use(requireBuyer);
 router.get('/', async (req: AuthenticatedRequest, res: Response) => {
   try {
     const buyerId = req.user!.id;
-    const { couponCode, governorate } = req.query;
+    const { couponCode } = req.query;
 
     const cart = await getCart(
       buyerId,
-      couponCode ? String(couponCode) : undefined,
-      governorate ? String(governorate) : undefined
+      couponCode ? String(couponCode) : undefined
     );
 
     res.json({

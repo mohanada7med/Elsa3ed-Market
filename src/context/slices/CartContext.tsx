@@ -12,7 +12,6 @@ export interface CartContextType {
   clearCart: () => Promise<void>;
   cartCount: number;
   cartSubtotal: number;
-  shippingFee: number;
   appliedDiscount: DiscountCoupon | null;
   applyDiscountCode: (code: string) => Promise<{ success: boolean; message: string }>;
   removeDiscountCode: () => void;
@@ -116,11 +115,6 @@ export const CartProvider: React.FC<CartProviderProps> = ({
     }, 0);
   }, [cart]);
 
-  const shippingFee = useMemo(() => {
-    if (cart.length === 0) return 0;
-    return cartSubtotal >= 1000 ? 0 : 45;
-  }, [cart, cartSubtotal]);
-
   const cartDiscountAmount = useMemo(() => {
     if (!appliedDiscount) return 0;
     if (cartSubtotal < appliedDiscount.minOrderValue) return 0;
@@ -132,8 +126,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({
   }, [cartSubtotal, appliedDiscount]);
 
   const cartTotal = useMemo(() => {
-    return Math.max(0, cartSubtotal + shippingFee - cartDiscountAmount);
-  }, [cartSubtotal, shippingFee, cartDiscountAmount]);
+    return Math.max(0, cartSubtotal - cartDiscountAmount);
+  }, [cartSubtotal, cartDiscountAmount]);
 
   // Fetch Buyer Cart from backend
   const refreshCart = useCallback(async () => {
@@ -355,7 +349,6 @@ export const CartProvider: React.FC<CartProviderProps> = ({
     clearCart,
     cartCount,
     cartSubtotal,
-    shippingFee,
     appliedDiscount,
     applyDiscountCode,
     removeDiscountCode,

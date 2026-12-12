@@ -46,7 +46,7 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
     if (!shippingAddress) {
       return res.status(400).json({
         success: false,
-        error: 'عنوان التوصيل والشحن إلزامي لإتمام الطلب',
+        error: 'عنوان التوصيل إلزامي لإتمام الطلب',
         code: 'VALIDATION_ERROR'
       });
     }

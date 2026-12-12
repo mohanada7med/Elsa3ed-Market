@@ -35,10 +35,6 @@ import {
   ReportStatus,
   ReportPriority,
   ReportCategory,
-  ShippingConfig,
-  ShippingCompany,
-  Shipment,
-  ShipmentStatus,
   PaidPromotion,
   PaidPromotionRequest,
   SellerFollowState,
@@ -1802,6 +1798,23 @@ export const api = {
     }
   },
 
+  async createSellerCategory(
+    user: { id: string; role: string; sellerId?: string },
+    data: Pick<Category, 'name'>
+  ): Promise<Category> {
+    const res = await fetch(`${API_BASE}/categories`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: getAuthHeaders(user),
+      body: JSON.stringify(data)
+    });
+    const json: ApiResponse<Category> = await parseJsonResponse(res);
+    if (!res.ok || !json.success || !json.data) {
+      throw new Error(json.error || 'فشل في إنشاء التصنيف');
+    }
+    return json.data;
+  },
+
   async getSellers(): Promise<Seller[]> {
     try {
       const token = getStoredToken();
@@ -2048,13 +2061,12 @@ export const api = {
     user: { id: string; role: string },
     orderId: string,
     status?: string,
-    paymentStatus?: string,
-    trackingNumber?: string
+    paymentStatus?: string
   ): Promise<any> {
     const res = await fetch(`${API_BASE}/admin/orders/${orderId}/status`, {
       method: 'PUT',
       headers: getAuthHeaders(user),
-      body: JSON.stringify({ status, paymentStatus, trackingNumber })
+      body: JSON.stringify({ status, paymentStatus })
     });
     const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
@@ -2178,285 +2190,6 @@ export const api = {
     const json: ApiResponse<any> = await parseJsonResponse(res);
     if (!json.success || !json.data) {
       throw new Error(json.error || 'فشل في تحديث إعدادات الدفع');
-    }
-    return json.data;
-  },
-
-  // ==================== SHIPPING CONFIG & RATES ====================
-  async getAdminShippingConfig(user: { id?: string; role?: string }): Promise<ShippingConfig> {
-    const res = await fetch(`${API_BASE}/shipping/config`, {
-      headers: getAuthHeaders(user)
-    });
-    const json: ApiResponse<ShippingConfig> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في جلب إعدادات الشحن');
-    }
-    return json.data;
-  },
-
-  async updateAdminShippingConfig(
-    user: { id?: string; role?: string },
-    payload: Partial<ShippingConfig>
-  ): Promise<ShippingConfig> {
-    const res = await fetch(`${API_BASE}/shipping/config`, {
-      method: 'PUT',
-      headers: getAuthHeaders(user),
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<ShippingConfig> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في حفظ إعدادات الشحن');
-    }
-    return json.data;
-  },
-
-  // ==================== APPROVED SHIPPING COMPANIES & SHIPMENTS ====================
-  async getApprovedShippingCompanies(): Promise<ShippingCompany[]> {
-    const res = await fetch(`${API_BASE}/shipping/companies`);
-    const json: ApiResponse<ShippingCompany[]> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في جلب شركات الشحن المعتمدة');
-    }
-    return json.data;
-  },
-
-  async getAdminShippingCompanies(user: { id?: string; role?: string }): Promise<ShippingCompany[]> {
-    const res = await fetch(`${API_BASE}/shipping/admin/companies`, {
-      headers: getAuthHeaders(user)
-    });
-    const json: ApiResponse<ShippingCompany[]> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في جلب قائمة شركات الشحن');
-    }
-    return json.data;
-  },
-
-  async createAdminShippingCompany(
-    user: { id?: string; role?: string },
-    payload: Partial<ShippingCompany>
-  ): Promise<ShippingCompany> {
-    const res = await fetch(`${API_BASE}/shipping/admin/companies`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(user)
-      },
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<ShippingCompany> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'تعذر إضافة شركة الشحن');
-    }
-    return json.data;
-  },
-
-  async updateAdminShippingCompany(
-    user: { id?: string; role?: string },
-    id: string,
-    payload: Partial<ShippingCompany>
-  ): Promise<ShippingCompany> {
-    const res = await fetch(`${API_BASE}/shipping/admin/companies/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(user)
-      },
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<ShippingCompany> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'تعذر تحديث شركة الشحن');
-    }
-    return json.data;
-  },
-
-  async getSellerShipments(
-    user: { id?: string; role?: string; sellerId?: string },
-    filters: {
-      search?: string;
-      status?: string;
-      companyId?: string;
-      paymentMethod?: string;
-      dateFrom?: string;
-      dateTo?: string;
-    } = {}
-  ): Promise<{
-    shipments: Shipment[];
-    stats: {
-      totalCount: number;
-      readyForBookingCount: number;
-      bookedCount: number;
-      awaitingPickupCount: number;
-      inTransitCount: number;
-      deliveredCount: number;
-      failedOrReturnedCount: number;
-      cancelledCount: number;
-    };
-  }> {
-    const params = new URLSearchParams();
-    if (filters.search) params.set('search', filters.search);
-    if (filters.status && filters.status !== 'all') params.set('status', filters.status);
-    if (filters.companyId && filters.companyId !== 'all') params.set('companyId', filters.companyId);
-    if (filters.paymentMethod && filters.paymentMethod !== 'all') params.set('paymentMethod', filters.paymentMethod);
-    if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
-    if (filters.dateTo) params.set('dateTo', filters.dateTo);
-
-    const queryString = params.toString() ? `?${params.toString()}` : '';
-    const res = await fetch(`${API_BASE}/shipping/seller/shipments${queryString}`, {
-      headers: getAuthHeaders(user)
-    });
-    const json: ApiResponse<Shipment[]> & { stats: any } = await parseJsonResponse(res);
-    if (!json.success) {
-      throw new Error(json.error || 'فشل في جلب شحنات الورشة');
-    }
-    return {
-      shipments: json.data || [],
-      stats: json.stats || {
-        totalCount: 0,
-        readyForBookingCount: 0,
-        bookedCount: 0,
-        awaitingPickupCount: 0,
-        inTransitCount: 0,
-        deliveredCount: 0,
-        failedOrReturnedCount: 0,
-        cancelledCount: 0
-      }
-    };
-  },
-
-  async getSellerReadyOrders(user: { id?: string; role?: string; sellerId?: string }): Promise<any[]> {
-    const res = await fetch(`${API_BASE}/shipping/seller/ready-orders`, {
-      headers: getAuthHeaders(user)
-    });
-    const json: ApiResponse<any[]> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'فشل في جلب الطلبات الجاهزة للشحن');
-    }
-    return json.data;
-  },
-
-  async createSellerShipment(
-    user: { id?: string; role?: string; sellerId?: string },
-    payload: {
-      orderId: string;
-      companyId?: string;
-      trackingNumber?: string;
-      shippingLabelRef?: string;
-      actualShippingCost: number;
-      bookingDate: string;
-      handoverDate?: string;
-      notes?: string;
-      allowReshipment?: boolean;
-    }
-  ): Promise<Shipment> {
-    const res = await fetch(`${API_BASE}/shipping/seller/shipments`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(user)
-      },
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'تعذر تسجيل بيانات الشحنة');
-    }
-    return json.data;
-  },
-
-  async updateSellerShipmentStatus(
-    user: { id?: string; role?: string; sellerId?: string },
-    shipmentId: string,
-    payload: {
-      status: ShipmentStatus;
-      note?: string;
-      handoverDate?: string;
-      failureReason?: string;
-      proofOfDeliveryNote?: string;
-      proofOfDeliveryUrl?: string;
-    }
-  ): Promise<Shipment> {
-    const res = await fetch(`${API_BASE}/shipping/seller/shipments/${shipmentId}/status`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(user)
-      },
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'تعذر تحديث مسار الشحنة');
-    }
-    return json.data;
-  },
-
-  async getAdminShipments(
-    user: { id?: string; role?: string },
-    filters: { search?: string; status?: string; companyId?: string; paymentMethod?: string } = {}
-  ): Promise<{
-    shipments: Shipment[];
-    stats: {
-      totalCount: number;
-      bookedCount: number;
-      awaitingPickupCount: number;
-      inTransitCount: number;
-      deliveredCount: number;
-      failedOrReturnedCount: number;
-      cancelledCount: number;
-      totalCodExpected: number;
-    };
-  }> {
-    const params = new URLSearchParams();
-    if (filters.search) params.set('search', filters.search);
-    if (filters.status && filters.status !== 'all') params.set('status', filters.status);
-    if (filters.companyId && filters.companyId !== 'all') params.set('companyId', filters.companyId);
-    if (filters.paymentMethod && filters.paymentMethod !== 'all') params.set('paymentMethod', filters.paymentMethod);
-
-    const queryString = params.toString() ? `?${params.toString()}` : '';
-    const res = await fetch(`${API_BASE}/shipping/admin/shipments${queryString}`, {
-      headers: getAuthHeaders(user)
-    });
-    const json: ApiResponse<Shipment[]> & { stats: any } = await parseJsonResponse(res);
-    if (!json.success) {
-      throw new Error(json.error || 'فشل في جلب شحنات المنصة');
-    }
-    return {
-      shipments: json.data || [],
-      stats: json.stats || {
-        totalCount: 0,
-        bookedCount: 0,
-        awaitingPickupCount: 0,
-        inTransitCount: 0,
-        deliveredCount: 0,
-        failedOrReturnedCount: 0,
-        cancelledCount: 0,
-        totalCodExpected: 0
-      }
-    };
-  },
-
-  async updateAdminShipmentStatus(
-    user: { id?: string; role?: string },
-    shipmentId: string,
-    payload: {
-      status: ShipmentStatus;
-      note?: string;
-      failureReason?: string;
-      proofOfDeliveryNote?: string;
-    }
-  ): Promise<Shipment> {
-    const res = await fetch(`${API_BASE}/shipping/admin/shipments/${shipmentId}/status`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeaders(user)
-      },
-      body: JSON.stringify(payload)
-    });
-    const json: ApiResponse<Shipment> = await parseJsonResponse(res);
-    if (!json.success || !json.data) {
-      throw new Error(json.error || 'تعذر تحديث الشحنة');
     }
     return json.data;
   },

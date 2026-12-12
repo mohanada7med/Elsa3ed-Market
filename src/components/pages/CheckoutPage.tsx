@@ -7,7 +7,6 @@ import { formatArabicNumber } from '../../utils/arabicNumbers';
 import { getEffectiveUnitPrice } from '../../utils/wholesalePricing';
 import {
   ShieldCheck,
-  Truck,
   ShoppingBag,
   Check,
   MapPin,
@@ -25,7 +24,6 @@ export const CheckoutPage: React.FC = () => {
   const {
     cart,
     cartSubtotal,
-    shippingFee,
     appliedDiscount,
     cartDiscountAmount,
     cartTotal,
@@ -370,7 +368,7 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 )}
                 <div className="flex justify-between text-espresso/60 dark:text-cream/60 text-[11px]">
-                  <span>عنوان الشحن:</span>
+                  <span>عنوان التوصيل:</span>
                   <span>{completedOrder.shippingAddress?.governorate || ''} - {completedOrder.shippingAddress?.city || ''}</span>
                 </div>
                 <div className="flex justify-between text-espresso/60 dark:text-cream/60 text-[11px]">
@@ -442,7 +440,7 @@ export const CheckoutPage: React.FC = () => {
                   onClick={() => setActivePage('orders')}
                   className="w-full py-3.5 bg-[#6B3A1F] text-[#FFF9EE] font-bold text-xs rounded-xl shadow-lg hover:bg-primary transition cursor-pointer"
                 >
-                  متابعة شحنتي
+                  متابعة طلبي
                 </button>
                 <button
                   type="button"
@@ -1017,22 +1015,15 @@ export const CheckoutPage: React.FC = () => {
                     <span className="text-sm sm:text-base font-black font-price text-[#342b26] dark:text-[#eee2d7]">{formatArabicNumber(cartSubtotal)} ج.م</span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <Truck className="w-3.5 h-3.5 text-[#998d83] dark:text-white/40" />
-                      <span className="text-[#81766d] dark:text-white/50">الشحن</span>
-                    </div>
-                    <span className={`text-sm sm:text-base font-black font-price ${shippingFee === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#342b26] dark:text-[#eee2d7]'}`}>
-                      {shippingFee === 0 ? 'مجاناً' : `${formatArabicNumber(shippingFee)} ج.م`}
-                    </span>
-                  </div>
-
                   {cartDiscountAmount > 0 && (
                     <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/10">
                       <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">الخصم</span>
                       <span className="text-sm sm:text-base font-black font-price text-emerald-600 dark:text-emerald-400">{formatArabicNumber(cartDiscountAmount)} ج.م</span>
                     </div>
                   )}
+                  <p className="text-[11px] leading-5 text-[#81766d] dark:text-white/50">
+                    تكلفة وطريقة التوصيل يتم الاتفاق عليهما مباشرة بين البائع والمشتري، ولا تدخلان في إجمالي الطلب.
+                  </p>
                   {tipAmount > 0 && (
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-[#81766d] dark:text-white/50">دعم اختياري للحرفي</span>
@@ -1060,7 +1051,7 @@ export const CheckoutPage: React.FC = () => {
                         {paymentFee > 0 ? 'الإجمالي المطلوب سداده' : 'الإجمالي النهائي'}
                       </p>
                       <p className="text-sm font-bold text-white/80">
-                        {paymentFee > 0 ? 'شامل كل حاجه' : 'شامل التوصيل والخصم'}
+                        {paymentFee > 0 ? 'شامل قيمة الطلب ورسوم الدفع' : 'شامل المنتجات والخصم'}
                       </p>
                     </div>
                     <div className="text-left">

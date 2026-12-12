@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ShieldCheck,
-  Truck,
   Sparkles,
   Tag,
   Store,
@@ -31,7 +30,6 @@ export const CartPage: React.FC = () => {
     adminProducts,
     cartCount,
     cartSubtotal,
-    shippingFee,
     appliedDiscount,
     applyDiscountCode,
     removeDiscountCode,
@@ -250,8 +248,8 @@ export const CartPage: React.FC = () => {
                 <p className="text-[11px] font-bold">تغليف آمن</p>
               </div>
               <div className="px-2">
-                <Truck className="mx-auto mb-2 h-5 w-5 text-[#B67B32]" />
-                <p className="text-[11px] font-bold">لحد باب بيتك</p>
+                <MapPin className="mx-auto mb-2 h-5 w-5 text-[#B67B32]" />
+                <p className="text-[11px] font-bold">التوصيل باتفاق مباشر</p>
               </div>
             </div>
           </motion.section>
@@ -593,23 +591,6 @@ export const CartPage: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between gap-3">
-                        <span className={`flex items-center gap-2 ${muted}`}>
-                          <Truck className="h-4 w-4 text-[#B67B32]" />
-                          الشحن
-                        </span>
-
-                        {shippingFee === 0 ? (
-                          <span className="rounded-lg bg-emerald-500/10 px-2 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                            شحن مجاني
-                          </span>
-                        ) : (
-                          <span className="text-base font-black font-price">
-                            {formatPrice(shippingFee)}
-                          </span>
-                        )}
-                      </div>
-
                       {cartDiscountAmount > 0 && (
                         <div className="flex items-center justify-between gap-3 text-emerald-700 dark:text-emerald-400">
                           <span className="flex items-center gap-2">
@@ -623,35 +604,6 @@ export const CartPage: React.FC = () => {
                       )}
                     </div>
 
-                    {cartSubtotal < 1000 && (
-                      <div className="rounded-2xl border border-[#C99444]/25 bg-[#C99444]/10 p-3.5">
-                        <div className="mb-2 flex items-center gap-2 text-xs font-black text-[#8C5A24] dark:text-[#E2B66F]">
-                          <Sparkles className="h-4 w-4" />
-                          قرّبت على الشحن المجاني!
-                        </div>
-
-                        <p className={`text-xs leading-6 ${muted}`}>
-                          زوّد منتجات بقيمة{' '}
-                          <strong className="font-price font-black text-sm text-[#8C5A24] dark:text-[#E2B66F]">
-                            {formatPrice(1000 - cartSubtotal)}
-                          </strong>{' '}
-                          عشان توصل للحد المطلوب للشحن المجاني.
-                        </p>
-
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#6B3A1F]/10 dark:bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-[#C99444] transition-all duration-500"
-                            style={{
-                              width: `${Math.min(
-                                100,
-                                Math.max(0, (cartSubtotal / 1000) * 100)
-                              )}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
                     <div className="rounded-2xl bg-[#F4E8D5]/65 p-4 dark:bg-white/[0.035]">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-bold">
@@ -662,7 +614,7 @@ export const CartPage: React.FC = () => {
                         </span>
                       </div>
                       <p className={`mt-2 text-[10px] ${muted}`}>
-                        شامل الخصومات ومصاريف الشحن المحسوبة
+                        يشمل قيمة المنتجات بعد الخصم. تكلفة التوصيل يتفق عليها البائع والمشتري مباشرة.
                       </p>
                     </div>
 

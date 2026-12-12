@@ -66,8 +66,8 @@ export const AmWahSupportButton: React.FC = () => {
     {
       icon: <PackageCheck className="w-4 h-4 text-amber-600 dark:text-amber-500 shrink-0" />,
       title: 'متابعة واستفسار عن حالة طلب',
-      badge: 'الطلبات والشحن',
-      text: 'السلام عليكم يا عم وه، أود الاستفسار والمتابعة بخصوص حالة طلبي على المنصة وتفاصيل الشحن.',
+      badge: 'الطلبات والتوصيل',
+      text: 'السلام عليكم يا عم وه، أود الاستفسار والمتابعة بخصوص حالة طلبي وتنسيق التوصيل مع البائع.',
     },
     {
       icon: <HelpCircle className="w-4 h-4 text-rose-500 dark:text-rose-400 shrink-0" />,

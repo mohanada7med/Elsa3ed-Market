@@ -72,18 +72,21 @@ export async function getCategoryById(idOrSlug: string): Promise<CategoryDocumen
 }
 
 /**
- * Create a new category by admin.
+ * Create a new category by an admin or an approved seller.
  */
 export async function createCategory(
-  adminUser: AuthenticatedUser,
+  creator: AuthenticatedUser,
   data: Partial<CategoryDocument>
 ): Promise<CategoryDocument> {
-  if (adminUser.role !== 'admin') {
-    throw new Error('فقط مدير المنصة يملك صلاحية إضافة أقسام جديدة');
+  if (creator.role !== 'admin' && creator.role !== 'seller') {
+    throw new Error('إضافة تصنيف جديد متاحة للإدارة والبائعين المعتمدين فقط');
   }
 
   if (!data.name || !data.name.trim()) {
     throw new Error('اسم القسم بالعربية مطلوب');
+  }
+  if (data.name.trim().length > 60) {
+    throw new Error('اسم التصنيف يجب ألا يزيد عن ٦٠ حرف');
   }
 
   const safeSlug = (data.slug || data.name)
@@ -126,9 +129,9 @@ export async function createCategory(
   cacheService.invalidateCategories();
 
   await createAuditLog({
-    actorId: adminUser.id,
-    userName: adminUser.name,
-    userRole: 'admin',
+    actorId: creator.id,
+    userName: creator.name,
+    userRole: creator.role,
     action: 'CATEGORY_CREATED',
     resource: 'قسم تراثي',
     resourceId: newCategory.id,

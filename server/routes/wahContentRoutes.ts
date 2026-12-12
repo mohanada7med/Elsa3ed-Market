@@ -2151,8 +2151,6 @@ router.get('/settings', async (req: Request, res: Response) => {
       success: true,
       data: {
         siteName: 'وه | WAH',
-        shippingFlatRate: 45,
-        freeShippingThreshold: 500,
         featuredGovernorates: [],
         featuredCrafts: [],
         featuredStories: [],

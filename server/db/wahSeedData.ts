@@ -40,8 +40,6 @@ export const INITIAL_PLATFORM_SETTINGS: PlatformSettingsDoc = {
   siteTagline: 'منصة الصعيد الأولى — بنوثق التراث وبنقربك من حكاياته وناسه وحرفه الأصيلة',
   contactEmail: 'contact@elsa3ed.com',
   contactPhone: '01000000000',
-  shippingFlatRate: 45,
-  freeShippingThreshold: 500,
   featuredGovernorates: ['gov-qena', 'gov-luxor', 'gov-aswan', 'gov-asyut'],
   featuredCrafts: ['craft-pottery', 'craft-tally', 'craft-akhmeem'],
   featuredStories: [],

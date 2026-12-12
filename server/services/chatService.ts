@@ -99,7 +99,7 @@ export class ChatService {
 
   /**
    * Get or create a conversation:
-   * - Buyer <-> Seller ('direct') for shipping & order coordination or product inquiries
+   * - Buyer <-> Seller ('direct') for delivery & order coordination or product inquiries
    * - Buyer <-> Admin ('buyer_support') or Seller <-> Admin ('seller_support')
    */
   public static async getOrCreateConversation(params: {
@@ -410,7 +410,7 @@ export class ChatService {
     const now = new Date().toISOString();
     const defaultPreview =
       convType === 'direct'
-        ? (orderNumber ? `تنسيق طلب وشحن #${orderNumber}` : 'بدء محادثة مباشرة بين البائع والمشتري')
+        ? (orderNumber ? `تنسيق الطلب #${orderNumber}` : 'بدء محادثة مباشرة بين البائع والمشتري')
         : 'مرحباً، أود التواصل مع إدارة المنصة والدعم الفني';
 
     const newConv: ConversationDocument = {

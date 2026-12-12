@@ -76,7 +76,7 @@ router.get('/conversations', requireAuth, async (req: AuthenticatedRequest, res:
 /**
  * 4. POST /api/chat/conversations
  * Start or retrieve a conversation:
- * - Buyer <-> Seller (direct coordination for orders, shipping, or product inquiries)
+ * - Buyer <-> Seller (direct coordination for orders, delivery, or product inquiries)
  * - Buyer <-> Admin / Seller <-> Admin (Platform Support)
  */
 router.post('/conversations', requireAuth, async (req: AuthenticatedRequest, res: Response) => {

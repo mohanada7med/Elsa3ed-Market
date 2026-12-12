@@ -153,7 +153,7 @@ export const PrivacyPolicyPage: React.FC = () => {
               </p>
               <ul className="list-disc list-inside space-y-1.5 text-[#8C6F53] dark:text-[#D6C6B1] pr-2">
                 <li><strong>بيانات الحساب:</strong> الاسم، البريد الإلكتروني، ورقم الهاتف عند التسجيل.</li>
-                <li><strong>بيانات التوصيل والشحن:</strong> المحافظة، المدينة، العنوان التفصيلي، والملاحظات الخاصة بوصول مندوب الشحن لدارك.</li>
+                <li><strong>بيانات عنوان التوصيل:</strong> المحافظة، المدينة، العنوان التفصيلي، وملاحظات الوصول.</li>
                 <li><strong>بيانات الحرفيين والورش:</strong> اسم الورشة، المحافظة، القرية، تخصص الصنعة (لتوثيق أصل القطعة وإظهارها في ملف الصانع).</li>
                 <li><strong>البيانات التقنية غير المعرفة:</strong> نوع المتصفح، نظام التشغيل، والصفحات المفضلة لتحسين سرعة وأداء المنصة.</li>
               </ul>
@@ -169,8 +169,8 @@ export const PrivacyPolicyPage: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div className="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 space-y-1">
-                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">شحن وتوصيل الطرود</h4>
-                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">توجيه مندوب الشحن مباشرة لعنوانك وتحديثك برقم التتبع.</p>
+                  <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">تنسيق التوصيل</h4>
+                  <p className="text-[11px] text-[#8C6F53] dark:text-[#D6C6B1]">مشاركة عنوان التوصيل مع البائع لتنسيق الطلب مباشرة.</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-black/[0.02] dark:bg-white/[0.03] border border-black/5 dark:border-white/5 space-y-1">
                   <h4 className="font-cairo font-bold text-xs text-[#3B1E0E] dark:text-[#FFF9EE]">خدمة ودعم العملاء</h4>
@@ -236,7 +236,7 @@ export const PrivacyPolicyPage: React.FC = () => {
                 لا تتم مشاركة بياناتك إلا مع الأطراف المعنية مباشرة بإتمام طلبك:
               </p>
               <ul className="list-disc list-inside space-y-1 text-[#8C6F53] dark:text-[#D6C6B1] pr-2">
-                <li><strong>التنسيق المباشر للتوصيل:</strong> الاسم والعنوان ورقم الهاتف تُشارك مع الورشة الصانعة فقط حتى يتمكن البائع من تنسيق الشحن وتسليمك الطرد.</li>
+                <li><strong>التنسيق المباشر للتوصيل:</strong> الاسم والعنوان ورقم الهاتف تُشارك مع الورشة الصانعة فقط حتى يتمكن البائع من تنسيق توصيل الطلب معك.</li>
                 <li><strong>الورشة الصانعة:</strong> بيانات القطعة والمقاسات المطلوبة دون مشاركة بياناتك الحساسة.</li>
                 <li><strong>الجهات القضائية أو القانونية:</strong> فقط في حال وجود إلزام قانوني نافذ وصريح طبقاً للقوانين المصرية.</li>
               </ul>

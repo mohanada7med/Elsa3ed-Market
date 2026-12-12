@@ -39,8 +39,8 @@ export interface CategoryOption {
 export const CATEGORY_OPTIONS: CategoryOption[] = [
   {
     id: 'order_issue',
-    label: 'مشكلة في طلب أو شحنة',
-    desc: 'تأخير في الاستلام، كسر أو تلف أثناء الشحن، أو نقص في الطلب',
+    label: 'مشكلة في طلب أو توصيل',
+    desc: 'تأخير في الاستلام، تلف منتج، أو نقص في الطلب',
     icon: Package
   },
   {
@@ -500,7 +500,7 @@ export const ReportIssueModal: React.FC = () => {
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="مثال: تأخير استلام الشحنة، أو تلف منتج الفخار أثناء النقل"
+                  placeholder="مثال: تأخير استلام الطلب أو وجود تلف في المنتج"
                   className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-white dark:bg-[#1c1c1a] border border-black/10 dark:border-white/10 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   required
                 />

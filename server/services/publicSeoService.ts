@@ -424,13 +424,6 @@ export function getPublicSeoJsonLd(page: PublicSeoPage, canonicalUrl: string) {
             returnMethod: 'https://schema.org/ReturnByMail',
             returnFees: 'https://schema.org/FreeReturn'
           },
-          shippingDetails: {
-            '@type': 'OfferShippingDetails',
-            shippingDestination: {
-              '@type': 'DefinedRegion',
-              addressCountry: 'EG'
-            }
-          }
         },
         ...(hasValidRating
           ? {
@@ -592,10 +585,10 @@ export function getListingSeoJsonLd(
         },
         {
           '@type': 'Question',
-          name: 'هل يتم الشحن لجميع محافظات مصر؟',
+          name: 'كيف يتم الاتفاق على توصيل الطلب؟',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'نعم، نوفر شحناً آمناً ومغلفاً بعناية لجميع محافظات مصر مباشرة من ورش الحرفيين في صعيد مصر مع إمكانية تتبع الطلب.'
+            text: 'يتفق المشتري والبائع مباشرة على طريقة وموعد وتكلفة التوصيل. لا تفرض المنصة رسوم توصيل ثابتة ولا توفر شركات توصيل.'
           }
         },
         {

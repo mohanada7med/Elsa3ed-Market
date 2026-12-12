@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { X, Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Tag, ShieldCheck, Truck } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ShoppingBag, ArrowLeft, Tag, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Product } from '../../types';
 import { formatArabicNumber } from '../../utils/arabicNumbers';
@@ -16,7 +16,6 @@ export const CartDrawer: React.FC = () => {
     removeFromCart,
     updateCartQuantity,
     cartSubtotal,
-    shippingFee,
     appliedDiscount,
     applyDiscountCode,
     removeDiscountCode,
@@ -347,14 +346,6 @@ export const CartDrawer: React.FC = () => {
                       <span>المجموع الفرعي للمنتجات:</span>
                       <span className="text-sm font-black font-price text-espresso dark:text-cream">{formatArabicNumber(cartSubtotal)} ج.م</span>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span>الشحن إلى باب المنزل:</span>
-                      {shippingFee === 0 ? (
-                        <span className="font-bold text-emerald-600 dark:text-emerald-400">مجاني (للطلبات +{formatArabicNumber(1000)} ج)</span>
-                      ) : (
-                        <span className="text-sm font-black font-price text-espresso dark:text-cream">{formatArabicNumber(shippingFee)} ج.م</span>
-                      )}
-                    </div>
                     {cartDiscountAmount > 0 && (
                       <div className="flex justify-between items-center text-emerald-700 dark:text-emerald-400">
                         <span>قيمة الخصم:</span>
@@ -365,6 +356,9 @@ export const CartDrawer: React.FC = () => {
                       <span>الإجمالي النهائي:</span>
                       <span className="text-xl sm:text-2xl text-primary dark:text-primary-hover font-black font-price">{formatArabicNumber(cartTotal)} ج.م</span>
                     </div>
+                    <p className="text-[11px] text-espresso/60 dark:text-cream/60">
+                      تكلفة وطريقة التوصيل يتم الاتفاق عليهما مباشرة بين البائع والمشتري، ولا تدخلان في إجمالي الطلب.
+                    </p>
                   </div>
 
                   {/* Checkout & Full Cart CTAs */}
@@ -400,10 +394,7 @@ export const CartDrawer: React.FC = () => {
                       <span>ضمان جودة الحرفة</span>
                     </div>
                     <span>•</span>
-                    <div className="flex items-center gap-1">
-                      <Truck className="w-3.5 h-3.5 text-amber-700 dark:text-amber-500" />
-                      <span>شحن وتوصيل لكافة المحافظات</span>
-                    </div>
+                    <span>التوصيل باتفاق مباشر مع البائع</span>
                   </div>
                 </div>
               )}

@@ -5,7 +5,6 @@ import { toArabicDigits } from '../../utils/arabicNumbers';
 import {
   Sparkles,
   ShieldCheck,
-  Truck,
   Phone,
   Mail,
   Film,
@@ -124,7 +123,7 @@ export const Footer: React.FC = () => {
     ...(isSeller || isAdmin
       ? []
       : [
-        { label: 'تابع شحنتك وطلباتك', page: 'orders' },
+        { label: 'تابع طلباتك', page: 'orders' },
         { label: 'سلة الشراء', page: 'cart' },
         { label: 'الحاجات المحفوظة', page: 'favorites' },
       ]),
@@ -509,8 +508,8 @@ export const Footer: React.FC = () => {
               حرف يدوية أصيلة 100%
             </span>
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] font-bold backdrop-blur-md">
-              <Truck className="w-3.5 h-3.5 text-white" />
-              شحن وتغليف آمن للمحافظات
+              <ShieldCheck className="w-3.5 h-3.5 text-white" />
+              التوصيل باتفاق مباشر بين البائع والمشتري
             </span>
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] font-bold backdrop-blur-md">
               <Store className="w-3.5 h-3.5 text-white" />

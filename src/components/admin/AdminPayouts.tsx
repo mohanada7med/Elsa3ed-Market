@@ -40,7 +40,7 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
   review: 'مراجعة الدفع',
   confirmed: 'مؤكد',
   processing: 'قيد التجهيز',
-  shipped: 'تم الشحن',
+  shipped: 'تم التنسيق على التوصيل',
   out_for_delivery: 'خرج للتوصيل',
   delivered: 'تم التسليم',
   cancelled: 'ملغي'

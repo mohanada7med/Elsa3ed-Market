@@ -322,7 +322,7 @@ const MainContent: React.FC = () => {
         updatePageSEO({
           title: 'سوق وه — منتجات وحرف يدوية من صعيد مصر',
           canonicalPath: '/products',
-          description: 'تسوّق أرقى المنتجات الحرفية اليدوية الأصيلة من الفخار والكليم والتلي والنحاس والجلود وخيرات الصعيد مباشرة من الورش وبشحن آمن لكل مصر.',
+          description: 'تسوّق أرقى المنتجات الحرفية اليدوية الأصيلة من الفخار والكليم والتلي والنحاس والجلود وخيرات الصعيد مباشرة من الورش، واتفق مع البائع على التوصيل.',
           schema: generateBreadcrumbSchema([{ name: 'الرئيسية', url: '/' }, { name: 'سوق وه للمنتجات الحرفية', url: '/products' }])
         });
         break;
@@ -412,7 +412,7 @@ const MainContent: React.FC = () => {
         updatePageSEO({
           title: 'المساعدة والتواصل — مضايفة وه',
           canonicalPath: '/help',
-          description: 'تواصل مع فريق دعم منصة وه على مدار الأسبوع للاستفسار عن الطلبات والشحن، انضمام الورش والحرفيين، وطلبات الجملة.',
+          description: 'تواصل مع فريق دعم منصة وه للاستفسار عن الطلبات، تنسيق التوصيل، انضمام الورش والحرفيين، وطلبات الجملة.',
           schema: generateBreadcrumbSchema([{ name: 'الرئيسية', url: '/' }, { name: 'المساعدة والتواصل', url: '/help' }])
         });
         break;
@@ -530,7 +530,7 @@ const MainContent: React.FC = () => {
                     </div>
                     <h2 className="text-xl font-bold font-main">تسجيل الدخول لإتمام الطلب</h2>
                     <p className="text-xs text-black/60 dark:text-white/60 leading-relaxed">
-                      يرجى تسجيل الدخول أو إنشاء حساب جديد لحفظ بيانات الشحن ومتابعة حالة طلبك التراثي.
+                      يرجى تسجيل الدخول أو إنشاء حساب جديد لحفظ عنوان التوصيل ومتابعة حالة طلبك التراثي.
                     </p>
                     <div className="pt-2 flex flex-col gap-2">
                       <button
@@ -614,7 +614,7 @@ const MainContent: React.FC = () => {
                     </div>
                     <h2 className="text-xl font-bold text-espresso dark:text-cream">إعدادات الحساب الشخصي</h2>
                     <p className="text-sm text-black/60 dark:text-white/60 leading-relaxed">
-                      يرجى تسجيل الدخول للوصول إلى بياناتك الشخصية وعناوين الشحن المحفوظة.
+                      يرجى تسجيل الدخول للوصول إلى بياناتك الشخصية وعناوين التوصيل المحفوظة.
                     </p>
                     <button
                       type="button"

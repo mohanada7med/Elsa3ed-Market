@@ -289,7 +289,7 @@ export async function initiatePaymobPayment(
     items: [{
       name: `طلب سوق وه ${order.orderNumber}`.slice(0, 50),
       amount: amountCents,
-      description: `طلب يشمل ${order.items.length} منتجاً ورسوم الشحن والخصم إن وجدت`,
+      description: `طلب يشمل ${order.items.length} منتجاً والخصم إن وجد`,
       quantity: 1
     }],
     payment_methods: paymentMethods,

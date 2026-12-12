@@ -5,7 +5,7 @@ import { api, initiatePaymobPayment, getPaymentStatus, parseJsonResponse } from 
 import { ORDER_FULFILLMENT_STAGES } from '../../constants/orderFulfillmentStages';
 import { formatArabicNumber, toArabicDigits } from '../../utils/arabicNumbers';
 import {
-  Truck,
+  PackageCheck,
   CheckCircle2,
   ChevronRight,
   MapPin,
@@ -134,14 +134,14 @@ export const OrdersTrackingPage: React.FC = () => {
       <div className="bg-espresso rounded-[2rem] p-6 sm:p-10 text-cream shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-black/10 dark:border-white/10 relative overflow-hidden">
         <div className="space-y-2 relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 text-[#C99444] border border-primary/30 text-xs font-bold">
-            <Truck className="w-3.5 h-3.5 text-[#C99444]" />
-            <span>تتبع شحنتك خطوة بخطوة من الصعيد</span>
+            <PackageCheck className="w-3.5 h-3.5 text-[#C99444]" />
+            <span>متابعة الطلبات</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-main font-black">
-            تابع طلباتك ورحلتها من الورشة لحد عندك
+            تابع حالة طلبك وتواصل مع البائع
           </h1>
           <p className="text-xs text-cream/80">
-            تابع تجهيز القطعة في ورش الصعيد لحد ما تخبط على باب بيتك بأمان
+            تنسيق طريقة وموعد التوصيل بيكون مباشرة بينك وبين البائع
           </p>
         </div>
 
@@ -171,7 +171,7 @@ export const OrdersTrackingPage: React.FC = () => {
           </div>
           <h3 className="text-xl font-cairo font-bold text-espresso dark:text-cream">لسه مفيش أي طلبات طلبتها لحد دلوقتي</h3>
           <p className="text-xs sm:text-sm text-espresso/70 dark:text-cream/70 max-w-sm mx-auto leading-relaxed">
-            أول ما تطلب أي قطعة من الفخار أو الكليم أو العسل، مسار شحنتها وتفاصيلها هتظهرلك هنا أول بأول.
+            هتظهر حالة كل طلب هنا، وتقدر تتواصل مع البائع مباشرة للاتفاق على طريقة وموعد التوصيل.
           </p>
           <button
             type="button"
@@ -284,11 +284,6 @@ export const OrdersTrackingPage: React.FC = () => {
                     <h2 data-western-digits="true" dir="ltr" className="text-lg font-black text-cairo text-espresso dark:text-cream w-fit">
                       {currentSelected.orderNumber || currentSelected.id}
                     </h2>
-                    {currentSelected.trackingNumber && (
-                      <span className="text-[11px] text-espresso/60 dark:text-cream/60 font-black">
-                        رقم التتبع: <span data-western-digits="true" dir="ltr">{currentSelected.trackingNumber}</span>
-                      </span>
-                    )}
                   </div>
 
                   <div className="text-left sm:text-left">
@@ -364,7 +359,7 @@ export const OrdersTrackingPage: React.FC = () => {
                           ? `رقم العملية المعتمدة: ${currentSelected.paymentReference || 'Paymob Transaction'}`
                           : currentSelected.paymentMethod?.startsWith('paymob')
                             ? 'لم يتم تأكيد طلبك للورشة بعد. سدد الآن إلكترونياً لتأكيد الطلب وبدء تجهيزه بالورش.'
-                            : 'سيتم تحصيل المبلغ نقداً عند تسليمك ومعاينة الشحنة'}
+                            : 'سيتم تحصيل المبلغ نقداً عند استلام الطلب'}
                       </p>
                     </div>
                   </div>
@@ -471,31 +466,6 @@ export const OrdersTrackingPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* Live Shipping & Tracking Information */}
-                {Boolean(currentSelected.trackingNumber) && (
-                  <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
-                        <Truck className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover">
-                            شحن مباشر بالتنسيق مع الورشة
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                            شحن مباشر
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-espresso/70 dark:text-cream/70 font-black mt-0.5">
-                          مرجع الشحنة: <strong data-western-digits="true" dir="ltr" className="text-espresso dark:text-cream font-bold">{currentSelected.trackingNumber}</strong>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-
                 {/* Cancelled Banner */}
                 {currentSelected.status === 'cancelled' && (
                   <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl flex items-center gap-3 text-rose-800 dark:text-rose-300 text-xs">
@@ -507,10 +477,10 @@ export const OrdersTrackingPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Tracking Timeline */}
+                {/* Order Status Timeline */}
                 {currentSelected.status !== 'cancelled' && (
                   <div className="space-y-4">
-                    <h4 className="text-xs font-bold text-espresso dark:text-cream">مراحل الشحن والتجهيز:</h4>
+                    <h4 className="text-xs font-bold text-espresso dark:text-cream">حالة الطلب:</h4>
 
                     <div className="relative pr-6 space-y-6 before:absolute before:right-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-black/10 dark:before:bg-white/10">
                       {ORDER_FULFILLMENT_STAGES.map((step, idx) => {
@@ -559,7 +529,7 @@ export const OrdersTrackingPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Shipping Destination Box */}
+                {/* Delivery Address */}
                 <div className="bg-black/5 dark:bg-cream/5 p-4 rounded-[1.5rem] border border-black/10 dark:border-white/10 text-xs text-espresso dark:text-cream space-y-2">
                   <div className="flex items-center gap-2 font-bold text-espresso dark:text-cream">
                     <MapPin className="w-4 h-4 text-primary dark:text-primary-hover dark:text-primary dark:text-primary-hover" />
@@ -591,7 +561,7 @@ export const OrdersTrackingPage: React.FC = () => {
 
                 {/* Items in this order */}
                 <div className="space-y-3 pt-2">
-                  <h4 className="text-xs font-bold text-espresso dark:text-cream">القطع المطلوبة في الشحنة:</h4>
+                  <h4 className="text-xs font-bold text-espresso dark:text-cream">القطع المطلوبة في الطلب:</h4>
                   <div className="divide-y divide-black/5 dark:divide-white/5">
                     {(currentSelected.items || []).filter(Boolean).map((it: any, idx: number) => {
                       const prodId = it?.product?.id || it?.productId || `item-${idx}`;
@@ -652,13 +622,13 @@ export const OrdersTrackingPage: React.FC = () => {
                           openChatWithArtisan({
                             sellerId: targetSellerId,
                             orderId: currentSelected.id,
-                            initialMessage: `السلام عليكم، أود التنسيق بخصوص شحن وتوصيل طلبي رقم (${currentSelected.orderNumber || currentSelected.id}).`
+                            initialMessage: `السلام عليكم، أود الاتفاق على طريقة وموعد توصيل طلبي رقم (${currentSelected.orderNumber || currentSelected.id}).`
                           });
                         }}
                         className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
                       >
                         <MessageSquare className="w-4 h-4" />
-                        <span>مراسلة البائع / الورشة لترتيب الشحن</span>
+                        <span>الاتفاق مع البائع على التوصيل</span>
                       </button>
                     )}
 
