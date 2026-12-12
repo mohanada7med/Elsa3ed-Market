@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import type { Product } from '../../src/types.ts';
 import { memoryDb } from '../db/mongodb.ts';
-import { getPublicProductsPage } from './productService.ts';
+import { clearProductOfWeek, getPublicProductsPage } from './productService.ts';
 
 const databaseEnvironmentKeys = [
   'MONGODB_URI',
@@ -12,6 +12,7 @@ const databaseEnvironmentKeys = [
 ] as const;
 
 const originalProducts = memoryDb.products;
+const originalAuditLogs = memoryDb.auditLogs;
 const originalEnvironment = new Map(
   databaseEnvironmentKeys.map((key) => [key, process.env[key]])
 );
@@ -47,10 +48,29 @@ function createProduct(id: string, handmade = true): Product {
 
 afterEach(() => {
   memoryDb.products = originalProducts;
+  memoryDb.auditLogs = originalAuditLogs;
   originalEnvironment.forEach((value, key) => {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   });
+});
+
+test('clearing product of the week removes the selected product', async () => {
+  databaseEnvironmentKeys.forEach((key) => delete process.env[key]);
+  memoryDb.products = [
+    { ...createProduct('weekly'), isProductOfWeek: true },
+    createProduct('regular')
+  ];
+
+  await clearProductOfWeek({
+    id: 'admin-test',
+    name: 'Admin test',
+    email: 'admin@example.com',
+    role: 'admin'
+  });
+
+  assert.equal(memoryDb.products.some((product) => product.isProductOfWeek), false);
+  assert.equal(memoryDb.auditLogs[0].action, 'clear_product_of_week');
 });
 
 test('public product pagination returns the requested slice and total count', async () => {

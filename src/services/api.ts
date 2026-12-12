@@ -1677,6 +1677,17 @@ export const api = {
     return json.data;
   },
 
+  async clearProductOfWeek(user: { id: string; role: string }): Promise<void> {
+    const res = await fetch(`${API_BASE}/admin/products/weekly`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(user)
+    });
+    const json: ApiResponse<null> = await parseJsonResponse(res);
+    if (!res.ok || !json.success) {
+      throw new Error(json.error || 'فشل في إلغاء منتج الأسبوع');
+    }
+  },
+
   async rejectProduct(
     user: { id: string; role: string },
     productId: string,

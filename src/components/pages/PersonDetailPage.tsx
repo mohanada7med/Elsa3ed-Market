@@ -92,20 +92,20 @@ const PersonVideoArchive: React.FC<{ person: LocalPerson }> = ({ person }) => {
   const selectedYouTubeVideoId = selectedVideo ? getYouTubeVideoId(selectedVideo) : null;
 
   return (
-    <section className="relative border-t border-stone-200 py-24 transition-colors duration-500 dark:border-white/[0.06]">
-      <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
+    <section className="relative border-t border-stone-200 py-16 transition-colors duration-500 dark:border-white/[0.06] sm:py-20 lg:py-24">
+      <div className="mx-auto w-full max-w-[1200px] min-w-0 px-4 sm:px-8 lg:px-12">
         <div className="mb-10">
           <div className="mb-2 text-[10px] font-black uppercase tracking-[0.4em] text-amber-700 dark:text-amber-500">
             VIDEO ARCHIVE
           </div>
-          <h2 className="text-3xl font-black text-stone-900 dark:text-white sm:text-5xl">
+          <h2 className="break-words text-[clamp(1.7rem,6vw,3rem)] font-black text-stone-900 dark:text-white">
             فيديوهات عن {person.name}
           </h2>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <div className="aspect-video overflow-hidden rounded-3xl border border-stone-300 bg-black shadow-xl dark:border-white/10">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] lg:gap-8">
+          <div className="w-full min-w-0">
+            <div className="aspect-video w-full min-w-0 overflow-hidden rounded-2xl border border-stone-300 bg-black shadow-xl dark:border-white/10 sm:rounded-3xl">
               {selectedVideo && selectedYouTubeVideoId ? (
                 <iframe
                   key={selectedVideo}
@@ -137,7 +137,7 @@ const PersonVideoArchive: React.FC<{ person: LocalPerson }> = ({ person }) => {
             
           </div>
 
-          <div className="space-y-3 lg:col-span-4">
+          <div className="w-full min-w-0 space-y-3">
             <h3 className="px-1 text-sm font-bold text-amber-800 dark:text-amber-400">
               المقاطع المتاحة ({videos.length})
             </h3>
@@ -383,7 +383,7 @@ export const PersonDetailPage: React.FC = () => {
       {/* =====================================================
           CINEMATIC HERO (Widescreen Spotlight - Always Dramatic)
       ===================================================== */}
-      <section className="relative min-h-[90vh] flex items-end justify-center overflow-hidden pb-20 pt-16 bg-[#1B1009] text-white">
+      <section className="relative flex min-h-[85svh] items-end justify-center overflow-hidden bg-[#1B1009] pb-28 pt-16 text-white sm:min-h-[90vh] sm:pb-20">
 
         {/* Background Image & Dramatic Light */}
         <div className="absolute inset-0 z-0">
@@ -399,21 +399,21 @@ export const PersonDetailPage: React.FC = () => {
         </div>
 
         {/* Viewfinder Frame Guides */}
-        <div className="pointer-events-none absolute inset-8 lg:inset-14 border border-white/10 rounded-[2.5rem]">
+        <div className="pointer-events-none absolute inset-4 rounded-2xl border border-white/10 sm:inset-8 sm:rounded-[2rem] lg:inset-14 lg:rounded-[2.5rem]">
           <span className="absolute top-4 left-4 text-[9px] font-black text-white/30 tracking-widest">CAM 01 • ARCHIVE REEL</span>
           <span className="absolute bottom-4 right-4 text-[9px] font-black text-white/30 tracking-widest">+24.00 EXP</span>
         </div>
 
         {/* Hero Details */}
-        <div className="relative z-10 mx-auto max-w-[1400px] w-full px-6 sm:px-12 lg:px-16">
-          <div className="max-w-4xl space-y-6">
+        <div className="relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-8 lg:px-16">
+          <div className="max-w-4xl space-y-5 sm:space-y-6">
 
-            <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
               {person.governorateName && (
                 <button
                   type="button"
                   onClick={() => navigateToGovernorate(person.governorateId || 'qena')}
-                  className="inline-flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-4 py-1.5 text-xs font-semibold text-amber-300 backdrop-blur-md hover:bg-amber-500 hover:text-black transition-all cursor-pointer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 backdrop-blur-md transition-all hover:bg-amber-500 hover:text-black sm:px-4"
                 >
                   <MapPin size={12} />
                   <span>{person.governorateName}</span>
@@ -433,27 +433,27 @@ export const PersonDetailPage: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-4xl font-main font-black tracking-tight text-white leading-none drop-shadow-[0_15px_35px_rgba(0,0,0,0.95)]">
+            <h1 className="break-words text-[clamp(2rem,8vw,3.2rem)] font-main font-black leading-tight tracking-tight text-white drop-shadow-[0_15px_35px_rgba(0,0,0,0.95)] sm:text-5xl lg:text-6xl">
               {person.name}
             </h1>
 
             {bioText && (
-              <p className="text-base sm:text-lg text-white/80 max-w-2xl font-light leading-relaxed line-clamp-3">
+              <p className="max-w-2xl break-words text-base font-light leading-relaxed text-white/80 sm:text-lg">
                 {bioText}
               </p>
             )}
 
-            <div className="flex items-center gap-8 pt-4 border-t border-white/15">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-white/15 pt-4 sm:gap-x-8">
               {person.yearsOfExperience && (
                 <div>
-                  <div className="text-[10px] font-black tracking-widest text-amber-400 uppercase">سنوات العطاء</div>
-                  <div className="text-2xl sm:text-3xl font-cairo font-bold text-white">+{person.yearsOfExperience} عام</div>
+                  <div className="text-[10px] font-black uppercase tracking-widest text-amber-400">سنوات العطاء</div>
+                  <div className="text-2xl font-bold text-white sm:text-3xl">+{person.yearsOfExperience} عام</div>
                 </div>
               )}
               {person.sourceName && (
-                <div className="border-r border-white/15 pr-8">
-                  <div className="text-[10px] font-black tracking-widest text-white/50 uppercase">المصدر التوثيقي</div>
-                  <div className="text-sm sm:text-base font-medium text-white/90">{person.sourceName}</div>
+                <div className="min-w-0 max-w-full border-r border-white/15 pr-4 sm:pr-8">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-white/60">المصدر التوثيقي</div>
+                  <div className="break-words text-sm font-medium text-white/90 sm:text-base">{person.sourceName}</div>
                 </div>
               )}
             </div>
@@ -470,9 +470,9 @@ export const PersonDetailPage: React.FC = () => {
       {/* =====================================================
           CHAPTER 01: BIOGRAPHY MONOLOGUE
       ===================================================== */}
-      <section className="relative py-28 border-y border-stone-200 dark:border-white/[0.06] bg-[#F5F1EB] dark:bg-[#09090D] transition-colors duration-500">
-        <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
-          <div className="grid lg:grid-cols-[200px_1fr] gap-12 items-start">
+      <section className="relative border-y border-stone-200 bg-[#F5F1EB] py-16 transition-colors duration-500 dark:border-white/[0.06] dark:bg-[#09090D] sm:py-24 lg:py-28">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 lg:px-12">
+          <div className="grid items-start gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12">
 
             <div className="space-y-2">
               <div className="text-[10px] font-black tracking-[0.4em] text-amber-700 dark:text-amber-500 uppercase">CHAPTER 01</div>
@@ -481,7 +481,7 @@ export const PersonDetailPage: React.FC = () => {
 
             <div className="relative">
               <span className="absolute -top-12 -right-8 text-8xl font-main text-amber-600/15 dark:text-amber-500/10 select-none">“</span>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-cairo leading-loose text-stone-800 dark:text-white/90 font-normal">
+              <p className="break-words text-lg font-normal leading-loose text-stone-800 dark:text-white/90 sm:text-2xl lg:text-3xl">
                 {bioText}
               </p>
             </div>
@@ -494,15 +494,15 @@ export const PersonDetailPage: React.FC = () => {
           CHAPTER 02: FILM REEL TIMELINE
       ===================================================== */}
       {person.keyMilestones && person.keyMilestones.length > 0 && (
-        <section className="py-32 relative">
-          <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
+        <section className="relative py-16 sm:py-24 lg:py-32">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 lg:px-12">
 
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-20 gap-4 border-b border-stone-200 dark:border-white/[0.08] pb-8">
+            <div className="mb-10 flex flex-col justify-between gap-4 border-b border-stone-200 pb-6 dark:border-white/[0.08] sm:mb-14 sm:flex-row sm:items-end sm:pb-8 lg:mb-20">
               <div>
                 <div className="text-[10px] font-black tracking-[0.4em] text-amber-700 dark:text-amber-500 uppercase mb-2">CHAPTER 02</div>
                 <h2 className="text-3xl sm:text-5xl font-main font-black text-stone-900 dark:text-white">محطات المسيرة</h2>
               </div>
-              <div className="text-xs font-black text-stone-400 dark:text-white/40 tracking-widest">
+              <div className="text-[10px] font-black tracking-widest text-stone-500 dark:text-white/55 sm:text-xs">
                 TIMELINE ARCHIVE / {person.keyMilestones.length} ENTRIES
               </div>
             </div>
@@ -510,7 +510,7 @@ export const PersonDetailPage: React.FC = () => {
             <div className="relative">
               <div className="absolute right-4 md:right-1/2 top-0 bottom-0 w-px bg-gradient-to-b from-amber-600/40 dark:from-amber-500/50 via-stone-300 dark:via-white/10 to-transparent md:-translate-x-1/2" />
 
-              <div className="space-y-16">
+              <div className="space-y-10 sm:space-y-16">
                 {person.keyMilestones.map((milestone, idx) => {
                   const isEven = idx % 2 === 0;
                   return (
@@ -522,8 +522,8 @@ export const PersonDetailPage: React.FC = () => {
                       {/* Central Node */}
                       <div className="absolute right-4 md:right-1/2 w-3 h-3 rounded-full bg-amber-600 dark:bg-amber-500 shadow-[0_0_15px_rgba(217,119,6,0.6)] dark:shadow-[0_0_15px_rgba(245,158,11,0.8)] -translate-x-1/2 mt-6 hidden md:block" />
 
-                      <div className="w-full md:w-1/2 pr-10 md:pr-0 md:px-10">
-                        <div className="group relative rounded-3xl border border-stone-200 dark:border-white/10 bg-white/80 dark:bg-white/[0.02] p-8 backdrop-blur-xl shadow-md dark:shadow-none transition-all duration-500 hover:border-amber-500/40 hover:bg-white dark:hover:bg-white/[0.04] hover:-translate-y-1">
+                      <div className="w-full min-w-0 pr-8 sm:pr-10 md:w-1/2 md:pr-0 md:px-10">
+                        <div className="group relative min-w-0 rounded-2xl border border-stone-200 bg-white/80 p-5 shadow-md backdrop-blur-xl transition-all duration-500 hover:-translate-y-1 hover:border-amber-500/40 hover:bg-white dark:border-white/10 dark:bg-white/[0.02] dark:shadow-none dark:hover:bg-white/[0.04] sm:rounded-3xl sm:p-8">
 
                           {milestone.year && (
                             <div className="font-black text-xs font-black text-amber-700 dark:text-amber-400 mb-3 tracking-widest">
@@ -531,7 +531,7 @@ export const PersonDetailPage: React.FC = () => {
                             </div>
                           )}
 
-                          <h3 className="text-xl font-cairo font-bold text-stone-900 dark:text-white group-hover:text-amber-700 dark:group-hover:text-amber-200 transition-colors">
+                          <h3 className="break-words text-lg font-bold text-stone-900 transition-colors group-hover:text-amber-700 dark:text-white dark:group-hover:text-amber-200 sm:text-xl">
                             {milestone.title}
                           </h3>
 
@@ -560,19 +560,19 @@ export const PersonDetailPage: React.FC = () => {
           CHAPTER 03: WORKS & LEGACY (Negative Film Style)
       ===================================================== */}
       {person.famousWorksOrActs && person.famousWorksOrActs.length > 0 && (
-        <section className="py-28 bg-[#F5F1EB] dark:bg-[#09090D] border-t border-stone-200 dark:border-white/[0.06] relative transition-colors duration-500">
-          <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
+        <section className="relative border-t border-stone-200 bg-[#F5F1EB] py-16 transition-colors duration-500 dark:border-white/[0.06] dark:bg-[#09090D] sm:py-24 lg:py-28">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 lg:px-12">
 
-            <div className="mb-16">
+            <div className="mb-10 sm:mb-16">
               <div className="text-[10px] font-black tracking-[0.4em] text-amber-700 dark:text-amber-500 uppercase mb-2">CHAPTER 03</div>
               <h2 className="text-3xl sm:text-5xl font-main font-black text-stone-900 dark:text-white">إرث الصنعة والأثر</h2>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
               {person.famousWorksOrActs.map((work, idx) => (
                 <div
                   key={idx}
-                  className="group relative rounded-2xl border border-stone-200 dark:border-white/10 bg-white dark:bg-[#0c0c11] p-8 transition-all duration-500 hover:border-amber-500/40 shadow-sm dark:shadow-none hover:shadow-xl flex flex-col justify-between"
+                  className="group relative flex min-w-0 flex-col justify-between rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition-all duration-500 hover:border-amber-500/40 hover:shadow-xl dark:border-white/10 dark:bg-[#0c0c11] dark:shadow-none sm:p-8"
                 >
                   <div className="flex items-center justify-between border-b border-stone-100 dark:border-white/[0.08] pb-4 mb-6">
                     <span className="font-black text-xs text-amber-700 dark:text-amber-400/90 font-bold">FRAME {String(idx + 1).padStart(2, '0')}</span>
@@ -600,32 +600,32 @@ export const PersonDetailPage: React.FC = () => {
           CHAPTER 04: ANECDOTE & IMPACT
       ===================================================== */}
       {(person.famousAnecdote || person.localImpact) && (
-        <section className="py-32 relative overflow-hidden">
-          <div className="mx-auto max-w-[1200px] px-6 sm:px-12">
+        <section className="relative overflow-hidden py-16 sm:py-24 lg:py-32">
+          <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-8 lg:px-12">
 
-            <div className="mb-16">
+            <div className="mb-10 sm:mb-16">
               <div className="text-[10px] font-black tracking-[0.4em] text-amber-700 dark:text-amber-500 uppercase mb-2">CHAPTER 04</div>
               <h2 className="text-3xl sm:text-5xl font-main font-black text-stone-900 dark:text-white">رواية حية لا تموت</h2>
             </div>
 
-            <div className="grid gap-8 lg:grid-cols-2">
+            <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-2 lg:gap-8">
               {person.famousAnecdote && (
-                <div className="relative rounded-3xl border border-amber-600/20 dark:border-amber-500/20 bg-gradient-to-br from-amber-50/70 to-amber-100/30 dark:from-amber-950/20 dark:to-black/60 p-10 backdrop-blur-xl shadow-md dark:shadow-none">
-                  <Scroll size={24} className="text-amber-700 dark:text-amber-400 mb-6" />
+                <div className="relative min-w-0 rounded-2xl border border-amber-600/20 bg-gradient-to-br from-amber-50/70 to-amber-100/30 p-6 shadow-md backdrop-blur-xl dark:border-amber-500/20 dark:from-amber-950/20 dark:to-black/60 dark:shadow-none sm:rounded-3xl sm:p-10">
+                  <Scroll size={24} className="mb-5 text-amber-700 dark:text-amber-400 sm:mb-6" />
                   <div className="text-[10px] font-black tracking-widest text-amber-800 dark:text-amber-400/60 uppercase mb-3">حكاية يتوارثها أهل البلد</div>
                   <h3 className="text-2xl font-cairo font-bold text-stone-900 dark:text-white mb-4">موقف من الذاكرة</h3>
-                  <p className="text-stone-700 dark:text-white/70 leading-loose text-base font-light">
+                  <p className="break-words text-base font-light leading-loose text-stone-700 dark:text-white/70">
                     {person.famousAnecdote}
                   </p>
                 </div>
               )}
 
               {person.localImpact && (
-                <div className="relative rounded-3xl border border-stone-200 dark:border-white/10 bg-white dark:bg-white/[0.02] p-10 backdrop-blur-xl shadow-md dark:shadow-none">
-                  <Sparkles size={24} className="text-amber-700 dark:text-amber-400 mb-6" />
+                <div className="relative min-w-0 rounded-2xl border border-stone-200 bg-white p-6 shadow-md backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.02] dark:shadow-none sm:rounded-3xl sm:p-10">
+                  <Sparkles size={24} className="mb-5 text-amber-700 dark:text-amber-400 sm:mb-6" />
                   <div className="text-[10px] font-black tracking-widest text-stone-400 dark:text-white/40 uppercase mb-3">البصمة الحقيقية</div>
                   <h3 className="text-2xl font-cairo font-bold text-stone-900 dark:text-white mb-4">الأثر الباقي</h3>
-                  <p className="text-stone-700 dark:text-white/70 leading-loose text-base font-light">
+                  <p className="break-words text-base font-light leading-loose text-stone-700 dark:text-white/70">
                     {person.localImpact}
                   </p>
                 </div>
@@ -640,12 +640,12 @@ export const PersonDetailPage: React.FC = () => {
           CINEMATIC QUOTE (Golden Spotlight)
       ===================================================== */}
       {person.quote && (
-        <section className="relative py-36 bg-stone-900 dark:bg-black border-y border-stone-800 dark:border-white/[0.08] overflow-hidden text-center text-white">
+        <section className="relative overflow-hidden border-y border-stone-800 bg-stone-900 py-20 text-center text-white dark:border-white/[0.08] dark:bg-black sm:py-28 lg:py-36">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-amber-600/15 via-transparent to-transparent pointer-events-none" />
 
-          <div className="relative z-10 mx-auto max-w-4xl px-6">
-            <span className="text-6xl font-main text-amber-400/50 block mb-6 leading-none">“</span>
-            <blockquote className="text-3xl sm:text-5xl font-cairo font-medium leading-relaxed text-amber-100">
+          <div className="relative z-10 mx-auto max-w-4xl px-4 sm:px-6">
+            <span className="mb-4 block text-5xl font-main leading-none text-amber-400/50 sm:mb-6 sm:text-6xl">“</span>
+            <blockquote className="break-words text-[clamp(1.7rem,5vw,3rem)] font-medium leading-relaxed text-amber-100 sm:text-5xl">
               {person.quote}
             </blockquote>
             <div className="h-0.5 w-12 bg-amber-500 mx-auto my-8" />
@@ -657,16 +657,16 @@ export const PersonDetailPage: React.FC = () => {
       {/* =====================================================
           CREDITS & RETURN (End Screen)
       ===================================================== */}
-      <footer className="py-24 bg-[#EFEBE3] dark:bg-[#050507] text-center border-t border-stone-200 dark:border-white/5 relative transition-colors duration-500">
-        <div className="mx-auto max-w-xl px-6 space-y-6">
+      <footer className="relative border-t border-stone-200 bg-[#EFEBE3] py-16 text-center transition-colors duration-500 dark:border-white/5 dark:bg-[#050507] sm:py-24">
+        <div className="mx-auto max-w-xl space-y-5 px-4 sm:space-y-6 sm:px-6">
           <div className="text-[10px] font-black tracking-[0.5em] text-amber-700 dark:text-amber-500 uppercase">END OF ARCHIVE</div>
-          <h2 className="text-3xl font-main font-black text-stone-900 dark:text-white">لكل صنعة شيخ، ولكل قرية حكاية</h2>
+          <h2 className="break-words text-2xl font-main font-black text-stone-900 dark:text-white sm:text-3xl">لكل صنعة شيخ، ولكل قرية حكاية</h2>
           <p className="text-sm text-stone-600 dark:text-white/50 leading-relaxed">
             وثائق تراث الصعيد تظل حيّة بمشاركتكم وتدوين أسماء هؤلاء المبدعين.
           </p>
           <button
             onClick={() => setActivePage('people')}
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-stone-900 text-white dark:bg-amber-500 dark:text-black font-bold text-xs tracking-wider uppercase hover:bg-amber-700 dark:hover:bg-amber-400 transition-all cursor-pointer shadow-lg dark:shadow-[0_0_40px_rgba(245,158,11,0.2)]"
+            className="inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-stone-900 px-5 py-3 text-sm font-bold tracking-wider text-white shadow-lg transition-all hover:bg-amber-700 dark:bg-amber-500 dark:text-black dark:shadow-[0_0_40px_rgba(245,158,11,0.2)] dark:hover:bg-amber-400 sm:px-8"
           >
             <span>استكشاف باقي روايات الصعيد</span>
             <ArrowLeft size={14} />

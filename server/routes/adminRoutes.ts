@@ -8,6 +8,7 @@ import {
   approveProduct,
   rejectProduct,
   setProductOfWeek,
+  clearProductOfWeek,
   deleteProduct,
   updateProduct,
   createProduct
@@ -924,6 +925,20 @@ router.put('/products/:id/weekly', async (req: AuthenticatedRequest, res: Respon
       success: false,
       error: message,
       code: status === 404 ? 'NOT_FOUND' : 'WEEKLY_PRODUCT_ERROR'
+    });
+  }
+});
+
+router.delete('/products/weekly', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    await clearProductOfWeek(req.user!);
+    res.json({ success: true, message: 'تم إلغاء منتج الأسبوع' });
+  } catch (error) {
+    const message = (error as Error).message || 'تعذر إلغاء منتج الأسبوع';
+    res.status(500).json({
+      success: false,
+      error: message,
+      code: 'WEEKLY_PRODUCT_CLEAR_ERROR'
     });
   }
 });

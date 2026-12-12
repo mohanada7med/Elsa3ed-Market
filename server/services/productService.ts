@@ -304,6 +304,37 @@ export async function setProductOfWeek(
   return selectedProduct;
 }
 
+export async function clearProductOfWeek(adminUser: AuthenticatedUser): Promise<void> {
+  const { db, isMongo } = await getDatabase();
+  let hadSelectedProduct = memoryDb.products.some((product) => product.isProductOfWeek);
+
+  if (isMongo && db) {
+    const result = await db.collection('products').updateMany(
+      { isProductOfWeek: true },
+      { $set: { isProductOfWeek: false, updatedAt: new Date().toISOString().split('T')[0] } }
+    );
+    hadSelectedProduct = result.matchedCount > 0;
+  }
+
+  for (const product of memoryDb.products) {
+    product.isProductOfWeek = false;
+  }
+
+  cacheService.invalidateProducts();
+
+  if (hadSelectedProduct) {
+    await createAuditLog({
+      actorId: adminUser.id,
+      userName: adminUser.name,
+      userRole: adminUser.role,
+      action: 'clear_product_of_week',
+      resource: 'product',
+      resourceId: 'weekly-product',
+      details: 'ألغى المدير اختيار منتج الأسبوع'
+    });
+  }
+}
+
 /**
  * Create a new product by a seller.
  */

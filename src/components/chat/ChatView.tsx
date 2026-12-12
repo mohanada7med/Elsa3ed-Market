@@ -812,90 +812,95 @@ export const ChatView: React.FC<ChatViewProps> = ({ isSellerMode = false }) => {
                 const isSelected = selectedConv?.id === conv.id;
 
                 return (
-                  <button
+                  <div
                     key={conv.id}
-                    onClick={() => {
-                      setSelectedConv(conv);
-                      setActiveConversationId(conv.id);
-                    }}
-                    className={`w-full text-right p-3 rounded-2xl transition flex items-start gap-3 relative cursor-pointer active:scale-[0.99] ${isSelected
-                      ? 'bg-amber-100/90 dark:bg-[#2d231c] border-2 border-amber-600/70 dark:border-amber-500/50 shadow-sm'
-                      : 'bg-white dark:bg-[#251d17] hover:bg-stone-50 dark:hover:bg-[#2b211a] border border-amber-900/10 dark:border-amber-900/20 shadow-2xs'
-                      }`}
+                    className="relative"
                   >
-                    <div className="relative shrink-0 mt-0.5">
-                      {otherAvatar ? (
-                        <img src={otherAvatar} alt={otherName} className="w-11 h-11 rounded-xl object-cover border border-amber-900/20 dark:border-amber-900/40" />
-                      ) : (
-                        <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-[#1b1512] border border-amber-300/60 dark:border-amber-700/30 flex items-center justify-center text-amber-800 dark:text-amber-400 font-black">
-                          {isConvSupport && !isAdmin ? (
-                            <ShieldCheck className="w-5 h-5" />
-                          ) : isSeller || isAdmin ? (
-                            <User className="w-5 h-5" />
-                          ) : (
-                            <Store className="w-5 h-5" />
-                          )}
-                        </div>
-                      )}
-                      {unread > 0 && (
-                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-amber-600 dark:bg-amber-500 text-white dark:text-stone-950 font-black text-[10px] rounded-full flex items-center justify-center ring-2 ring-[#f5ede3] dark:ring-[#1f1813]">
-                          {unread}
-                        </span>
-                      )}
-                    </div>
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        setSelectedConv(conv);
+                        setActiveConversationId(conv.id);
+                      }}
+                      className={`w-full text-right p-3 ${isAdmin ? 'pl-11' : ''} rounded-2xl transition flex items-start gap-3 cursor-pointer active:scale-[0.99] ${isSelected
+                        ? 'bg-amber-100/90 dark:bg-[#2d231c] border-2 border-amber-600/70 dark:border-amber-500/50 shadow-sm'
+                        : 'bg-white dark:bg-[#251d17] hover:bg-stone-50 dark:hover:bg-[#2b211a] border border-amber-900/10 dark:border-amber-900/20 shadow-2xs'
+                        }`}
+                    >
+                      <div className="relative shrink-0 mt-0.5">
+                        {otherAvatar ? (
+                          <img src={otherAvatar} alt="" className="w-11 h-11 rounded-xl object-cover border border-amber-900/20 dark:border-amber-900/40" />
+                        ) : (
+                          <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-[#1b1512] border border-amber-300/60 dark:border-amber-700/30 flex items-center justify-center text-amber-800 dark:text-amber-400 font-black">
+                            {isConvSupport && !isAdmin ? (
+                              <ShieldCheck className="w-5 h-5" />
+                            ) : isSeller || isAdmin ? (
+                              <User className="w-5 h-5" />
+                            ) : (
+                              <Store className="w-5 h-5" />
+                            )}
+                          </div>
+                        )}
+                        {unread > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-amber-600 dark:bg-amber-500 text-white dark:text-stone-950 font-black text-[10px] rounded-full flex items-center justify-center ring-2 ring-[#f5ede3] dark:ring-[#1f1813]">
+                            {unread}
+                          </span>
+                        )}
+                      </div>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-amber-50 truncate">{otherName}</span>
-                          {conv.status === 'blocked' && (
-                            <span className="text-[9px] bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800/40 px-1.5 py-0.2 rounded font-bold shrink-0">
-                              محظورة
-                            </span>
-                          )}
-                          {conv.status === 'archived' && (
-                            <span className="text-[9px] bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-1.5 py-0.2 rounded font-bold shrink-0">
-                              مؤرشفة
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <span className="text-[10px] text-stone-400 dark:text-amber-200/40 font-black">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between mb-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-amber-50 truncate">{otherName}</span>
+                            {conv.status === 'blocked' && (
+                              <span className="text-[9px] bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800/40 px-1.5 py-0.2 rounded font-bold shrink-0">
+                                محظورة
+                              </span>
+                            )}
+                            {conv.status === 'archived' && (
+                              <span className="text-[9px] bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-1.5 py-0.2 rounded font-bold shrink-0">
+                                مؤرشفة
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-stone-400 dark:text-amber-200/40 font-black shrink-0">
                             {conv.lastMessageAt
                               ? new Date(conv.lastMessageAt).toLocaleDateString('ar-EG', { month: 'numeric', day: 'numeric' })
                               : ''}
                           </span>
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleDeleteConversation(e, conv.id, otherName)}
-                              className="p-1 text-stone-400 hover:text-red-600 hover:bg-red-500/15 rounded-md transition cursor-pointer"
-                              title="حذف المحادثة نهائياً من قاعدة البيانات"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                        </div>
+
+                        <div className="flex items-center gap-1 mb-1 flex-wrap">
+                          {conv.productTitle && (
+                            <span className="text-[10px] bg-amber-100 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 border border-amber-300/50 dark:border-amber-500/20 px-1.5 py-0.5 rounded truncate max-w-[140px] font-medium">
+                              {conv.productTitle}
+                            </span>
+                          )}
+                          {conv.orderNumber && (
+                            <span data-western-digits="true" dir="ltr" className="text-[10px] bg-stone-100 dark:bg-[#362920] text-stone-700 dark:text-amber-200 border border-stone-200 dark:border-amber-800/30 px-1.5 py-0.5 rounded font-black font-medium">
+                              #{conv.orderNumber}
+                            </span>
                           )}
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-1 mb-1 flex-wrap">
-                        {conv.productTitle && (
-                          <span className="text-[10px] bg-amber-100 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 border border-amber-300/50 dark:border-amber-500/20 px-1.5 py-0.5 rounded truncate max-w-[140px] font-medium">
-                            {conv.productTitle}
-                          </span>
-                        )}
-                        {conv.orderNumber && (
-                          <span data-western-digits="true" dir="ltr" className="text-[10px] bg-stone-100 dark:bg-[#362920] text-stone-700 dark:text-amber-200 border border-stone-200 dark:border-amber-800/30 px-1.5 py-0.5 rounded font-black font-medium">
-                            #{conv.orderNumber}
-                          </span>
-                        )}
+                        <p className={`text-xs truncate ${unread > 0 ? 'text-amber-900 dark:text-amber-200 font-bold' : 'text-stone-500 dark:text-amber-200/50'}`}>
+                          {conv.lastMessageText || 'محادثة دعم جديدة'}
+                        </p>
                       </div>
-
-                      <p className={`text-xs truncate ${unread > 0 ? 'text-amber-900 dark:text-amber-200 font-bold' : 'text-stone-500 dark:text-amber-200/50'}`}>
-                        {conv.lastMessageText || 'محادثة دعم جديدة'}
-                      </p>
-                    </div>
-                  </button>
+                    </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeleteConversation(e, conv.id, otherName)}
+                        className="absolute left-2 top-2 z-10 rounded-md p-2 text-stone-500 hover:bg-red-500/15 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 dark:text-stone-300 dark:hover:text-red-400"
+                        title="حذف المحادثة نهائياً من قاعدة البيانات"
+                        aria-label={`حذف محادثة ${otherName}`}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 );
               })
             )}

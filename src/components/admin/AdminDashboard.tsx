@@ -357,13 +357,18 @@ export const AdminDashboard: React.FC = () => {
         product.inStock
     );
 
-    if (weeklyStoryEnabled && !selectedProduct) {
+    if (weeklyStoryEnabled && weeklyStoryProductId && !selectedProduct) {
       addToast('اختار حكاية الأسبوع', 'اختار منتجًا معتمدًا ومتاحًا قبل تفعيل القسم', 'warning');
       return;
     }
 
     setIsSavingWeeklyStorySettings(true);
     try {
+      if (!weeklyStoryProductId) {
+        await api.clearProductOfWeek({ id: currentUser.id, role: 'admin' });
+        await Promise.all([refreshAdminProducts(), refreshPublicProducts()]);
+      }
+
       if (weeklyStoryEnabled && selectedProduct && !selectedProduct.isProductOfWeek) {
         await api.setProductOfWeek(
           { id: currentUser.id, role: 'admin' },
@@ -380,7 +385,11 @@ export const AdminDashboard: React.FC = () => {
       setIsWeeklyStoryProductSelectionDirty(false);
       addToast(
         'تم حفظ إعدادات حكاية الأسبوع',
-        weeklyStoryEnabled ? `هيظهر "${selectedProduct?.title}" في الصفحة الرئيسية` : 'تم إخفاء حكاية الأسبوع من الصفحة الرئيسية',
+        weeklyStoryEnabled
+          ? selectedProduct
+            ? `هيظهر "${selectedProduct.title}" في الصفحة الرئيسية`
+            : 'تم تفعيل القسم، وهيظهر عند اختيار منتج للأسبوع'
+          : 'تم إخفاء حكاية الأسبوع من الصفحة الرئيسية',
         'success'
       );
     } catch (error: any) {
@@ -3276,7 +3285,7 @@ export const AdminDashboard: React.FC = () => {
                     <div>
                       <h3 className="font-bold text-sm text-foreground">إعدادات الظهور والاختيار</h3>
                       <p className="mt-1 text-xs text-foreground-secondary">
-                        اختار منتجًا معتمدًا ومتاحًا، ثم فعّل القسم واحفظ التغييرات.
+                        اختار منتجًا معتمدًا ومتاحًا لعرضه، أو اترك الاختيار فارغًا لإخفاء المنتج.
                       </p>
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
@@ -3303,7 +3312,7 @@ export const AdminDashboard: React.FC = () => {
                         }}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-foreground outline-none focus:border-primary"
                       >
-                        <option value="">اختار منتجًا معتمدًا ومتاحًا</option>
+                        <option value="">بدون منتج لهذا الأسبوع</option>
                         {adminProducts
                           .filter((product) => product.approvalStatus === 'approved' && product.inStock)
                           .map((product) => (

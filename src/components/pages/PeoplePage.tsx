@@ -112,6 +112,15 @@ const getBio = (person: any) =>
 const getOrigin = (person: any) =>
   person.originVillage || person.villageOrOrigin || '';
 
+const shufflePeople = (people: LocalPerson[]): LocalPerson[] => {
+  const shuffled = [...people];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+};
+
 const inputClass =
   'w-full rounded-xl border border-border-subtle bg-surface px-4 py-3 text-sm text-foreground outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10';
 
@@ -148,7 +157,7 @@ export const PeoplePage: React.FC = () => {
     const data = await wahApi.getPeople({
       _t: Date.now().toString(),
     });
-    setPeople(data);
+    setPeople(shufflePeople(data));
   };
 
   useEffect(() => {
@@ -160,7 +169,7 @@ export const PeoplePage: React.FC = () => {
           _t: Date.now().toString(),
         });
 
-        if (mounted) setPeople(data);
+        if (mounted) setPeople(shufflePeople(data));
       } catch (error) {
         console.warn('Could not load people:', error);
       } finally {
@@ -519,112 +528,180 @@ export const PeoplePage: React.FC = () => {
         </div>
       </section>
 
+
+
       {/* FEATURED DOCUMENTARY */}
+      {!isLoading && featuredPerson && (
+        <section className="mx-auto max-w-[1600px] px-3 sm:px-6 lg:px-10">
+          <div className="group relative mb-16 overflow-hidden rounded-[24px] bg-[#241E1A] shadow-2xl sm:rounded-[32px]">
 
-{!isLoading && featuredPerson && (
-  <section className="mx-auto max-w-[1500px] px-4 sm:px-8">
-    <div className="group relative mb-16 min-h-[480px] overflow-hidden rounded-[2rem] bg-espresso-900 shadow-2xl sm:min-h-[580px] lg:min-h-[650px]">
+            {/* HERO IMAGE */}
+            <div className="relative h-[570px] overflow-hidden sm:h-[650px] lg:h-[720px] xl:h-[760px]">
+              <img
+                src={getPersonPhoto(featuredPerson)}
+                alt={featuredPerson.name}
+                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-[1800ms] group-hover:scale-[1.03]"
+              />
 
-      {/* Background Image */}
-      <img
-        src={getPersonPhoto(featuredPerson)}
-        alt={featuredPerson.name}
-        className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1800ms] group-hover:scale-105"
-      />
+              {/* Image overlays */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/10" />
+              <div className="absolute inset-0 bg-gradient-to-l from-black/60 via-black/10 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent" />
 
-      {/* Cinematic Overlays */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-black/10" />
-      <div className="absolute inset-0 bg-gradient-to-l from-black/65 via-transparent to-transparent" />
+              {/* TOP BAR */}
+              <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 p-4 sm:p-7 lg:p-10">
+                <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/35 px-3 py-2 text-[10px] font-bold text-white backdrop-blur-xl sm:gap-3 sm:px-5 sm:py-3 sm:text-xs">
+                  <Film size={15} className="shrink-0 text-[#D9A34A]" />
+                  <span>حكاية من ذاكرة الصعيد</span>
+                </div>
 
-      {/* Top Meta */}
-      <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-5 sm:p-9">
-        <div className="flex items-center gap-3 rounded-full border border-white/20 bg-black/30 px-4 py-2.5 text-[10px] font-bold text-white backdrop-blur-xl">
-          <Film size={14} className="text-gold" />
-          حكاية من ذاكرة الصعيد
-        </div>
+                <span className="text-[8px] font-bold tracking-[0.2em] text-white/70 sm:text-[10px] sm:tracking-[0.3em]">
+                  WAH / DOCUMENTARY ARCHIVE
+                </span>
+              </div>
 
-        <span className="text-[10px] font-bold tracking-[0.3em] text-white/70">
-          WAH DOCUMENTARIES
-        </span>
-      </div>
+              {/* FEATURED CONTENT */}
+              <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-9 lg:p-12 xl:p-16">
+                <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-16">
 
-      {/* Main Content */}
-      <div className="absolute inset-x-0 bottom-0 z-10 p-6 sm:p-10 lg:p-14">
-        <div className="grid items-end gap-8 lg:grid-cols-[1fr_340px]">
+                  {/* PERSONALITY INFO */}
+                  <div className="min-w-0 text-white">
 
-          {/* Featured Identity */}
-          <div className="max-w-3xl">
-            <div className="mb-5 flex items-center gap-3 text-[10px] font-bold tracking-[0.25em] text-gold">
-              <span className="h-px w-10 bg-gold" />
-              FEATURED PERSONALITY
-              <span className="text-white/50">/ 001</span>
+                    <div className="mb-5 flex items-center gap-3 sm:mb-7">
+                      <span className="h-px w-9 bg-[#D9A34A] sm:w-14" />
+                      <span className="text-[9px] font-bold tracking-[0.2em] text-[#E5B65E] sm:text-[11px] sm:tracking-[0.3em]">
+                        WAH / PEOPLE ARCHIVE
+                      </span>
+                      <span className="rounded-full border border-white/25 px-2.5 py-1 text-[9px] font-bold text-white/75">
+                        001
+                      </span>
+                    </div>
+
+                    {/* Location */}
+                    <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-white/80 sm:mb-5 sm:text-sm">
+                      <MapPin size={16} className="shrink-0 text-[#D9A34A]" />
+                      <span>
+                        {featuredPerson.governorateName}
+                        {getOrigin(featuredPerson)
+                          ? ` — ${getOrigin(featuredPerson)}`
+                          : ''}
+                      </span>
+                    </div>
+
+                    {/* Name */}
+                    <h2 className="mb-4 max-w-4xl break-words text-[clamp(2.2rem,6vw,5.8rem)] font-black leading-[1.15] tracking-tight text-white">
+                      {featuredPerson.name}
+                    </h2>
+
+                    {/* Role */}
+                    <div className="mb-6 flex items-center gap-3 sm:mb-8">
+                      <span className="h-8 w-[3px] rounded-full bg-[#D9A34A]" />
+                      <p className="text-sm font-bold text-white/80 sm:text-base lg:text-lg">
+                        {getRole(featuredPerson)}
+                      </p>
+                    </div>
+
+                    {/* Action */}
+                    <button
+                      onClick={() => openPerson(featuredPerson)}
+                      className="group/btn inline-flex min-h-[50px] items-center gap-5 rounded-full bg-[#FAF7F2] py-2 pl-5 pr-2 text-xs font-black text-[#241E1A] shadow-xl transition-all duration-300 hover:bg-[#D9A34A] hover:text-white active:scale-95 sm:min-h-[56px] sm:gap-7 sm:pl-6 sm:text-sm"
+                    >
+                      <span>اكتشف الحكاية</span>
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#241E1A] text-white transition-transform duration-300 group-hover/btn:-translate-x-1 sm:h-10 sm:w-10">
+                        <ArrowUpLeft size={18} />
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* STORY CARD - DESKTOP */}
+                  <div className="hidden overflow-hidden rounded-[24px] border border-white/15 bg-[#241E1A]/75 p-6 text-white shadow-2xl backdrop-blur-xl lg:block xl:p-7">
+                    <div className="mb-6 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D9A34A]/15 text-[#E5B65E]">
+                          <BookOpen size={18} />
+                        </span>
+                        <span className="text-[10px] font-bold tracking-[0.2em] text-[#E5B65E]">
+                          THE STORY
+                        </span>
+                      </div>
+
+                      <span className="text-[9px] font-medium text-white/40">
+                        FILE / 001
+                      </span>
+                    </div>
+
+                    <h3 className="mb-4 text-xl font-black leading-relaxed xl:text-2xl">
+                      حكاية تستحق إنها تتحكي
+                    </h3>
+
+                    <p className="line-clamp-5 text-sm leading-8 text-white/70 xl:leading-9">
+                      {getBio(featuredPerson) ||
+                        'حكاية من حكايات الجنوب تستحق أن تُروى.'}
+                    </p>
+
+                    <div className="mt-7 flex items-center justify-between border-t border-white/15 pt-5">
+                      <span className="text-[9px] font-bold tracking-[0.15em] text-white/45">
+                        WAH / HERITAGE
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-[#D9A34A]" />
+                        <span className="text-[10px] font-bold text-[#E5B65E]">
+                          SOUTH EGYPT
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* DECORATIVE INDEX */}
+              <div className="absolute left-8 top-1/2 z-10 hidden -translate-y-1/2 -rotate-90 text-[9px] font-bold tracking-[0.5em] text-white/45 xl:block">
+                STORIES FROM UPPER EGYPT
+              </div>
             </div>
 
-            <div className="mb-4 inline-flex items-center gap-2 text-xs font-bold text-white/75">
-              <MapPin size={14} className="text-gold" />
-              {featuredPerson.governorateName}
-              {getOrigin(featuredPerson)
-                ? ` — ${getOrigin(featuredPerson)}`
-                : ''}
+            {/* STORY CARD - MOBILE & TABLET */}
+            <div className="border-t border-white/10 bg-[#241E1A] p-5 text-white sm:p-8 lg:hidden">
+              <div className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D9A34A]/15 text-[#E5B65E]">
+                    <BookOpen size={17} />
+                  </span>
+                  <span className="text-[10px] font-bold tracking-[0.2em] text-[#E5B65E]">
+                    THE STORY
+                  </span>
+                </div>
+
+                <span className="text-[9px] font-medium text-white/40">
+                  FILE / 001
+                </span>
+              </div>
+
+              <h3 className="mb-3 text-lg font-black sm:text-xl">
+                حكاية تستحق إنها تتحكي
+              </h3>
+
+              <p className="line-clamp-4 text-xs leading-8 text-white/70 sm:text-sm sm:leading-9">
+                {getBio(featuredPerson) ||
+                  'حكاية من حكايات الجنوب تستحق أن تُروى.'}
+              </p>
+
+              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
+                <span className="text-[9px] font-bold tracking-[0.15em] text-white/40">
+                  WAH / HERITAGE
+                </span>
+
+                <span className="flex items-center gap-2 text-[10px] font-bold text-[#E5B65E]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D9A34A]" />
+                  SOUTH EGYPT
+                </span>
+              </div>
             </div>
 
-            <h2 className="mb-5 text-4xl font-black leading-tight text-white sm:text-6xl lg:text-7xl">
-              {featuredPerson.name}
-            </h2>
-
-            <div className="mb-7 inline-flex border-r-2 border-gold pr-4 text-sm font-bold text-white/80">
-              {getRole(featuredPerson)}
-            </div>
-
-            <button
-              onClick={() => openPerson(featuredPerson)}
-              className="group/btn inline-flex items-center gap-4 rounded-full bg-white px-6 py-3.5 text-sm font-black text-espresso transition-all duration-300 hover:bg-gold hover:text-white"
-            >
-              اكتشف الحكاية
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-espresso text-white transition-transform group-hover/btn:-translate-x-1">
-                <ArrowUpLeft size={16} />
-              </span>
-            </button>
           </div>
-
-          {/* Story Preview */}
-          <div className="relative overflow-hidden rounded-2xl border border-white/20 bg-white/10 p-6 text-white shadow-2xl backdrop-blur-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <span className="text-[10px] font-bold tracking-[0.2em] text-gold">
-                THE STORY
-              </span>
-              <Film size={17} className="text-white/60" />
-            </div>
-
-            <h3 className="mb-3 text-xl font-black">
-              حكاية تستحق إنها تتحكي
-            </h3>
-
-            <p className="line-clamp-4 text-xs leading-8 text-white/75">
-              {getBio(featuredPerson) ||
-                'حكاية من حكايات الجنوب تستحق أن تُروى.'}
-            </p>
-
-            <div className="mt-6 flex items-center justify-between border-t border-white/15 pt-4">
-              <span className="text-[9px] font-bold tracking-widest text-white/50">
-                WAH / PEOPLE ARCHIVE
-              </span>
-              <span className="text-xs font-bold text-gold">
-                01 — 01
-              </span>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {/* Decorative Index */}
-      <div className="absolute left-6 top-1/2 hidden -translate-y-1/2 -rotate-90 text-[9px] font-bold tracking-[0.5em] text-white/40 lg:block">
-        STORIES FROM UPPER EGYPT
-      </div>
-    </div>
-  </section>
-)}
+        </section>
+      )}
 
       {/* ARCHIVE GRID */}
 

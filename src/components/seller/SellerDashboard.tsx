@@ -1673,7 +1673,7 @@ export const SellerDashboard: React.FC = () => {
                   className={`flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B47A35] sm:min-w-0 sm:flex-none sm:px-2.5 ${layoutMode === 'lite' ? 'bg-primary text-white shadow-sm dark:bg-amber-600' : 'text-[#817568] hover:text-[#704322] dark:text-white/50 dark:hover:text-white'}`}
                   title="وضع الصانع المبسط (سريع للموبايل)"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-amber-300" /><span>مبسط ⚡</span>
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300" /><span>مبسط</span>
                 </button>
                 <button
                   type="button"

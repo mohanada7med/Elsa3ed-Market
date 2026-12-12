@@ -70,6 +70,15 @@ const PAGE_SIZE = 8;
 const getImage = (place: HeritagePlace) =>
   place.coverImage || FALLBACK_IMAGE;
 
+const shufflePlaces = (places: HeritagePlace[]): HeritagePlace[] => {
+  const shuffled = [...places];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+  }
+  return shuffled;
+};
+
 // Hook مخصص لتتبع ظهور العنصر أثناء السكرول
 const useInView = (options = { threshold: 0.12, rootMargin: '0px 0px -50px 0px' }) => {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -375,6 +384,7 @@ export const PlacesHeritagePage: React.FC = () => {
 
     const loadPlaces = async () => {
       if (hasValidCache) {
+        setPlaces((currentPlaces) => shufflePlaces(currentPlaces));
         return;
       }
 
@@ -383,7 +393,7 @@ export const PlacesHeritagePage: React.FC = () => {
         const data = await wahApi.getPlaces();
 
         if (active && Array.isArray(data) && data.length > 0) {
-          setPlaces(data);
+          setPlaces(shufflePlaces(data));
         }
       } catch (error) {
         console.warn('Could not load places:', error);

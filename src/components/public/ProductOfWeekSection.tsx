@@ -27,6 +27,7 @@ export const ProductOfWeekSection: React.FC = () => {
   const reduceMotion = useReducedMotion();
   const [apiProduct, setApiProduct] = useState<Product | null>(null);
   const [weeklyStoryEnabled, setWeeklyStoryEnabled] = useState<boolean | null>(null);
+  const [isWeeklyProductLoaded, setIsWeeklyProductLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -46,7 +47,10 @@ export const ProductOfWeekSection: React.FC = () => {
         if (!isEnabled) return;
 
         const selectedProduct = await api.getProductOfWeek();
-        if (active) setApiProduct(selectedProduct);
+        if (active) {
+          setApiProduct(selectedProduct);
+          setIsWeeklyProductLoaded(true);
+        }
       } catch (error) {
         console.error('Failed to load weekly story settings or product:', error);
         if (active) setWeeklyStoryEnabled(false);
@@ -77,6 +81,8 @@ export const ProductOfWeekSection: React.FC = () => {
   if (weeklyStoryEnabled !== true) return null;
 
   if (!product) {
+    if (isWeeklyProductLoaded) return null;
+
     return (
       <section
         id="product-of-the-week"
