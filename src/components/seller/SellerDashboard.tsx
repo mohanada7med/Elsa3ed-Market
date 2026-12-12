@@ -4,6 +4,7 @@ import { Product, Governorate, OrderStatus, ProductStatus, CraftReel, Review, Wh
 import { api } from '../../services/api.ts';
 import { craftReelsService } from '../../services/craftReelsService.ts';
 import { SellerPayouts } from './SellerPayouts.tsx';
+import { SellerOrdersPanel } from './SellerOrdersPanel.tsx';
 import { NotificationsManager } from '../common/NotificationsManager.tsx';
 import { RefreshDataButton } from '../common/RefreshDataButton.tsx';
 import { ReelUploadModal } from '../common/ReelUploadModal.tsx';
@@ -120,6 +121,7 @@ const STATIC_WORKSHOP_COVERS: WorkshopCoverPreset[] = [
 
 type SellerTab =
   | 'overview'
+  | 'orders'
   | 'products'
   | 'inventory'
   | 'messages'
@@ -1282,7 +1284,7 @@ export const SellerDashboard: React.FC = () => {
   const pendingProductsCount = sellerProducts.filter((p) => p.approvalStatus === 'pending').length;
 
   interface SellerNavItem {
-    id: 'overview' | 'products' | 'inventory' | 'messages' | 'payouts' | 'reels' | 'notifications' | 'settings' | 'reports' | 'promotion' | 'reviews';
+    id: SellerTab;
     label: string;
     sublabel?: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -1309,6 +1311,21 @@ export const SellerDashboard: React.FC = () => {
           sublabel: 'أهم أرقام شغلك',
           icon: TrendingUp,
           elementId: 'seller-nav-overview-btn'
+        }
+      ]
+    },
+    {
+      id: 'orders',
+      title: 'طلبات العملاء',
+      description: 'تابع مراحل الطلبات وحدّث حالتها',
+      items: [
+        {
+          id: 'orders',
+          label: 'طلبات الورشة',
+          sublabel: `${formatArabicNumber(activeOrders.length)} طلب`,
+          icon: Truck,
+          badge: activeOrders.length > 0 ? formatArabicNumber(activeOrders.length) : undefined,
+          elementId: 'seller-nav-orders-btn'
         }
       ]
     },
@@ -1435,10 +1452,11 @@ export const SellerDashboard: React.FC = () => {
   const currentActiveItem: SellerNavItem | undefined = allNavItems.find((i) => i.id === activeTab);
   const mobileQuickTabLabels: Partial<Record<SellerNavItem['id'], string>> = {
     overview: 'الرئيسية',
+    orders: 'الطلبات',
     products: 'المنتجات',
     inventory: 'المخزون'
   };
-  const mobileQuickTabs = (['overview', 'products', 'inventory'] as const)
+  const mobileQuickTabs = (['overview', 'orders', 'products', 'inventory'] as const)
     .map((id) => allNavItems.find((item) => item.id === id))
     .filter((item): item is SellerNavItem => Boolean(item));
 
@@ -1836,7 +1854,10 @@ export const SellerDashboard: React.FC = () => {
           createSellerCategory={createSellerCategory}
           updateOrderStatus={updateOrderStatus}
           addProduct={addProduct}
-          onSwitchToAdvanced={() => handleLayoutChange('sidebar')}
+          onSwitchToAdvanced={() => {
+            handleSelectTab('orders');
+            handleLayoutChange('sidebar');
+          }}
           openChatWithBuyer={openChatWithBuyer}
           addToast={addToast}
         />
@@ -2447,6 +2468,16 @@ export const SellerDashboard: React.FC = () => {
                 </div>
               )}
             </div>
+          )}
+
+          {activeTab === 'orders' && (
+            <SellerOrdersPanel
+              orders={orders}
+              sellerId={currentUser.sellerId || currentUser.id}
+              updateOrderStatus={updateOrderStatus}
+              openChatWithBuyer={openChatWithBuyer}
+              addToast={addToast}
+            />
           )}
 
           {/* TAB 2: PRODUCTS MANAGER */}

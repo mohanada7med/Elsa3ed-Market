@@ -4431,10 +4431,18 @@ export const AdminDashboard: React.FC = () => {
                                         confirmText: 'نعم، تأكيد الإلغاء',
                                         cancelText: 'تراجع',
                                         danger: true,
-                                        onConfirm: () => updateOrderStatus(ord.id, 'cancelled')
+                                        onConfirm: async () => {
+                                          try {
+                                            await updateOrderStatus(ord.id, 'cancelled');
+                                          } catch (error) {
+                                            addToast('تعذر تحديث الطلب', error instanceof Error ? error.message : 'حاول مرة أخرى', 'error');
+                                          }
+                                        }
                                       });
                                     } else {
-                                      updateOrderStatus(ord.id, newSt);
+                                      void updateOrderStatus(ord.id, newSt).catch((error) => {
+                                        addToast('تعذر تحديث الطلب', error instanceof Error ? error.message : 'حاول مرة أخرى', 'error');
+                                      });
                                     }
                                   }}
                                   className="px-2 py-1 bg-white border border-border rounded-lg text-[11px] font-bold text-gray-700 outline-none cursor-pointer"

@@ -2715,6 +2715,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode; initialUrl?: str
       refreshAuditLogs();
     } catch (err) {
       console.error('[AppContext] Error updating order status:', err);
+      throw err;
     }
   };
 

@@ -3,9 +3,6 @@ import {
   Package,
   Plus,
   DollarSign,
-  Truck,
-  CheckCircle2,
-  Clock,
   Store,
   Camera,
   ArrowRight,
@@ -15,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Order, Product, Category, UserProfile, OrderStatus, ProductStatus } from '../../types';
 import { formatArabicNumber } from '../../utils/arabicNumbers';
+import { SellerOrdersPanel } from './SellerOrdersPanel';
 
 interface ArtisanLiteDashboardProps {
   currentUser: UserProfile | null;
@@ -43,7 +41,6 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
 }) => {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   // Quick product form states
   const [title, setTitle] = useState('');
@@ -69,7 +66,6 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
   const completedOrders = myOrders.filter((ord) => ord.status === 'delivered' || ord.status === 'shipped');
   const productsNeedingRestock = sellerProducts.filter((product) => product.stockCount <= 5);
   const visibleProducts = sellerProducts.slice(0, 5);
-  const visibleOrders = myOrders.slice(0, 5);
 
   // Calculate approximate earnings
   const totalEarnings = completedOrders.reduce((sum, ord) => {
@@ -89,62 +85,6 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
         return { label: 'يحتاج إلى تعديل', className: 'bg-rose-500/10 text-rose-800 dark:text-rose-300' };
       default:
         return { label: 'مسودة', className: 'bg-slate-500/10 text-slate-700 dark:text-slate-300' };
-    }
-  };
-
-  const getOrderStatus = (status: OrderStatus) => {
-    switch (status) {
-      case 'pending':
-        return { label: 'بانتظار التجهيز', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300' };
-      case 'review':
-        return { label: 'قيد المراجعة', className: 'bg-violet-500/10 text-violet-800 dark:text-violet-300' };
-      case 'confirmed':
-        return { label: 'تم التأكيد', className: 'bg-teal-500/10 text-teal-800 dark:text-teal-300' };
-      case 'processing':
-        return { label: 'قيد التجهيز', className: 'bg-amber-500/10 text-amber-800 dark:text-amber-300' };
-      case 'shipped':
-        return { label: 'في الطريق', className: 'bg-blue-500/10 text-blue-800 dark:text-blue-300' };
-      case 'out_for_delivery':
-        return { label: 'خرج للتسليم', className: 'bg-blue-500/10 text-blue-800 dark:text-blue-300' };
-      case 'delivered':
-        return { label: 'تم التسليم', className: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' };
-      default:
-        return { label: 'ملغي', className: 'bg-slate-500/10 text-slate-700 dark:text-slate-300' };
-    }
-  };
-
-  const handleStatusAdvance = async (order: Order) => {
-    try {
-      setUpdatingOrderId(order.id);
-      let nextStatus: OrderStatus = 'processing';
-      let message = 'بدأ تجهيز المشغول اليدوي';
-
-      if (order.status === 'pending') {
-        nextStatus = 'processing';
-        message = 'بدأ تجهيز الطلب في الورشة';
-      } else if (order.status === 'processing') {
-        nextStatus = 'shipped';
-        message = 'تم تجهيز الطلب، واتفق مع المشتري على طريقة وموعد التوصيل';
-      } else if (order.status === 'shipped') {
-        nextStatus = 'delivered';
-        message = 'تم تأكيد تسليم الطلب للعميل بنجاح';
-      }
-
-      await updateOrderStatus(order.id, nextStatus);
-      addToast('تم تحديث الطلب', message, 'success');
-    } catch (err: any) {
-      addToast('خطأ', err?.message || 'تعذر تحديث حالة الطلب', 'error');
-    } finally {
-      setUpdatingOrderId(null);
-    }
-  };
-
-  const handleOpenChat = async (order: Order) => {
-    if (!openChatWithBuyer) return;
-    try {
-      await openChatWithBuyer({ buyerId: order.buyerId, orderId: order.id });
-    } catch (error: any) {
-      addToast('تعذر فتح المحادثة', error?.message || 'حاول مرة أخرى', 'error');
     }
   };
 
@@ -563,143 +503,15 @@ export const ArtisanLiteDashboard: React.FC<ArtisanLiteDashboardProps> = ({
         </div>
       )}
 
-      {/* Current Orders Section */}
-      <section className="space-y-3" aria-labelledby="lite-orders-title">
-        <div className="flex items-center justify-between">
-          <h3 id="lite-orders-title" className="font-black text-lg text-espresso dark:text-cream flex items-center gap-2">
-            <Truck className="w-5 h-5 text-amber-700 dark:text-amber-300" aria-hidden="true" />
-            <span>طلبات الورشة ({formatArabicNumber(myOrders.length)})</span>
-          </h3>
-          <span className="hidden text-sm text-black/60 dark:text-white/60 sm:inline">
-            حدّث حالة الطلب من الزر المناسب
-          </span>
-        </div>
-
-        {myOrders.length === 0 ? (
-          <div className="p-8 rounded-3xl border border-dashed border-black/10 dark:border-white/10 bg-white/50 dark:bg-black/20 text-center space-y-2">
-            <Clock className="w-8 h-8 text-black/30 dark:text-white/30 mx-auto" />
-            <p className="text-base font-bold text-black/70 dark:text-white/70">
-              لا توجد طلبات واردة حالياً
-            </p>
-            <p className="text-sm text-black/55 dark:text-white/55">
-              بمجرد أن يشتري أي عميل من ورشتك، سيظهر طلبه هنا لتحديث حالته والتنسيق معه مباشرة.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {visibleOrders.map((order) => {
-              const myItems = order.items?.filter((i) => i.product?.sellerId === mySellerId) || order.items || [];
-              const orderTotal = myItems.reduce((s, i) => s + ((i.unitPrice || i.product?.price || 0) * i.quantity), 0);
-              const isUpdating = updatingOrderId === order.id;
-              const status = getOrderStatus(order.status);
-              const canAdvanceStatus = ['pending', 'processing', 'shipped'].includes(order.status);
-
-              return (
-                <div
-                  key={order.id}
-                  className="p-4 sm:p-5 rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1A120B] shadow-xs space-y-4"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/5 dark:border-white/5 pb-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-black text-primary dark:text-amber-400">
-                        طلب <span data-western-digits="true" dir="ltr">#{order.orderNumber || order.id.slice(-6)}</span>
-                      </span>
-                      <span className={`rounded-full px-3 py-1.5 text-sm font-bold ${status.className}`}>
-                        {status.label}
-                      </span>
-                    </div>
-
-                    <span className="text-sm text-black/60 dark:text-white/60">
-                      {order.createdAt ? new Date(order.createdAt).toLocaleDateString('ar-EG') : 'اليوم'}
-                    </span>
-                  </div>
-
-                  {/* Customer and Items Info */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-                    <div>
-                      <p className="font-bold text-black/85 dark:text-white/85">
-                        العميل: {order.shippingAddress?.fullName || 'مشتري من وه'}
-                      </p>
-                      <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                        المحافظة: {order.shippingAddress?.governorate || 'مصر'} • {order.shippingAddress?.phone || ''}
-                      </p>
-                    </div>
-
-                    <div className="text-left sm:text-right">
-                      <span className="font-black text-base text-emerald-800 dark:text-emerald-300">
-                        {formatArabicNumber(orderTotal)} ج.م
-                      </span>
-                      <p className="mt-1 text-sm text-black/60 dark:text-white/60">
-                        {formatArabicNumber(myItems.length)} أصناف
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2 border-t border-black/5 pt-3 dark:border-white/5 sm:flex-row">
-                    {canAdvanceStatus && (
-                      <button
-                        type="button"
-                        disabled={isUpdating}
-                        onClick={() => handleStatusAdvance(order)}
-                        className={`min-h-12 w-full rounded-xl px-5 py-3 text-sm font-black text-white shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 sm:w-auto ${
-                          order.status === 'pending'
-                            ? 'bg-amber-700 hover:bg-amber-800'
-                            : order.status === 'processing'
-                              ? 'bg-blue-700 hover:bg-blue-800'
-                              : 'bg-emerald-700 hover:bg-emerald-800'
-                        }`}
-                      >
-                        {isUpdating ? (
-                          'جاري التحديث...'
-                        ) : order.status === 'pending' ? (
-                          <>
-                            <Clock className="h-5 w-5" aria-hidden="true" />
-                            <span>بدء تجهيز الطلب</span>
-                          </>
-                        ) : order.status === 'processing' ? (
-                          <>
-                            <Package className="h-5 w-5" aria-hidden="true" />
-                            <span>تنسيق التوصيل</span>
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                            <span>تأكيد استلام العميل</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                    {openChatWithBuyer && (
-                      <button
-                        type="button"
-                        onClick={() => handleOpenChat(order)}
-                        className="min-h-12 w-full rounded-xl border border-primary/30 bg-primary/5 px-5 py-3 text-sm font-bold text-primary hover:bg-primary/10 sm:w-auto"
-                      >
-                        التواصل مع العميل
-                      </button>
-                    )}
-                    {!canAdvanceStatus && !['delivered', 'cancelled'].includes(order.status) && (
-                      <p className="self-center text-sm text-black/60 dark:text-white/60">
-                        لمتابعة هذا الطلب، افتح لوحة التحكم الكاملة.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-
-            {myOrders.length > visibleOrders.length && (
-              <button
-                type="button"
-                onClick={onSwitchToAdvanced}
-                className="min-h-12 w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm font-bold text-primary hover:bg-primary/5 dark:border-white/10 dark:bg-[#1A120B] dark:text-amber-300"
-              >
-                عرض باقي الطلبات
-              </button>
-            )}
-          </div>
-        )}
-      </section>
+      <SellerOrdersPanel
+        orders={orders}
+        sellerId={mySellerId}
+        updateOrderStatus={updateOrderStatus}
+        openChatWithBuyer={openChatWithBuyer}
+        addToast={addToast}
+        maxOrders={5}
+        onViewAll={onSwitchToAdvanced}
+      />
     </div>
   );
 };
