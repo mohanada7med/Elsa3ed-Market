@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   applicationName: 'وه | WAH',
   title: {
-    default: 'وه | WAH — الحكاية ورا كل حاجة',
+    default: 'وه | WAH — الصعيد اللى بجد',
     template: '%s | وه | WAH',
   },
   description: defaultDescription,
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     apple: brandLogoUrl,
   },
   openGraph: {
-    title: 'وه | WAH — الحكاية ورا كل حاجة',
+    title: 'وه | WAH — الصعيد اللى بجد',
     description: defaultDescription,
     url: `${baseUrl}/`,
     siteName: 'وه | WAH',
@@ -87,7 +87,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'وه | WAH — الحكاية ورا كل حاجة',
+    title: 'وه | WAH — الصعيد اللى بجد',
     description: defaultDescription,
     images: [brandLogoUrl],
   },
@@ -250,7 +250,7 @@ export default function RootLayout({
               <span className="wah-loader-spark wah-loader-spark-two" aria-hidden="true" />
             </div>
             <p className="wah-loader-kicker">من قلب الصعيد</p>
-            <p className="wah-loader-title">الحكاية ورا كل حاجة</p>
+            <p className="wah-loader-title">الصعيد اللى بجد</p>
             <p className="wah-loader-caption" aria-hidden="true">
               <span className="wah-loader-message-list">
                 <span>بنجهزلك رحلة في قلب الصعيد</span>

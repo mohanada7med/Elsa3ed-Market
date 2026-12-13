@@ -336,7 +336,7 @@ export async function generateMetadata({ params }: CatchAllProps): Promise<Metad
   }
 
   return {
-    title: 'وه | WAH — الحكاية ورا كل حاجة',
+    title: 'وه | WAH — الصعيد اللى بجد',
     description:
       'منصة صعيد مصر الشاملة: سوق حرفي تجاري متكامل للتسوق المباشر، ريلز حية للحرفيين، وتوثيق تفاعلي لمعالم وتراث محافظات الصعيد.',
     alternates: { canonical: `${baseUrl}/` },

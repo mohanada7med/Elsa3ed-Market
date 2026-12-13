@@ -70,9 +70,15 @@ router.post('/', async (req: AuthenticatedRequest, res: Response) => {
       items
     });
 
+    const waitingForGatewayPayment =
+      ['online_gateway', 'credit_card', 'paymob', 'paymob_card', 'paymob_wallet'].includes(order.paymentMethod) &&
+      order.paymentStatus !== 'paid';
+
     res.status(201).json({
       success: true,
-      message: 'تم تأكيد طلبك بنجاح وجاري إبلاغ ورش الصعيد لبدء التجهيز',
+      message: waitingForGatewayPayment
+        ? 'تم تسجيل الطلب، وهو بانتظار تأكيد الدفع من بوابة الدفع قبل إرساله للورشة'
+        : 'تم تأكيد طلبك بنجاح وجاري إبلاغ ورش الصعيد لبدء التجهيز',
       data: order
     });
   } catch (error) {

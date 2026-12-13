@@ -15,6 +15,18 @@ import { addAuditLog } from './auditService.ts';
 import { createNotification, resolveSellerUserId } from './notificationService.ts';
 import { calculatePaymobFee } from '../../src/constants/paymobFees.ts';
 
+const PAYMENT_GATEWAY_METHODS: PaymentMethod[] = [
+  'online_gateway',
+  'credit_card',
+  'paymob',
+  'paymob_card',
+  'paymob_wallet'
+];
+
+function requiresGatewayPaymentConfirmation(paymentMethod: PaymentMethod): boolean {
+  return PAYMENT_GATEWAY_METHODS.includes(paymentMethod);
+}
+
 export interface CreateOrderInput {
   shippingAddress: OrderAddressDocument;
   paymentMethod: PaymentMethod;
@@ -181,22 +193,22 @@ export async function createOrder(
   const orderId = `ord-${Date.now()}`;
   const nowIso = new Date().toISOString();
 
-  const isOnlinePaymob = ['paymob', 'paymob_card', 'paymob_wallet'].includes(paymentMethod);
+  const requiresGatewayPayment = requiresGatewayPaymentConfirmation(paymentMethod);
 
   // Initial timeline
-  const timeline = isOnlinePaymob
+  const timeline = requiresGatewayPayment
     ? [
         {
           status: 'pending' as OrderStatus,
           title: 'بانتظار إتمام السداد الإلكتروني',
-          description: `تم إنشاء الطلب برقم ${orderNumber}. في انتظار تأكيد السداد عبر Paymob لتأكيد الطلب رسمياً وإرساله للورش الحرفية.`,
+          description: `تم إنشاء الطلب برقم ${orderNumber}. في انتظار تأكيد السداد من بوابة الدفع لإرساله للورش الحرفية.`,
           time: 'الآن',
           done: true
         },
         {
           status: 'confirmed' as OrderStatus,
-          title: 'تأكيد السداد والطلب',
-          description: 'يتم تأكيد الطلب وإرساله للورش فور إتمام عملية الدفع بنجاح',
+          title: 'تأكيد الدفع والطلب',
+          description: 'يتم تأكيد الطلب وإرساله للورش فور تحقق بوابة الدفع من استلام المبلغ',
           time: 'بعد السداد',
           done: false
         },
@@ -339,12 +351,12 @@ export async function createOrder(
   // 9. Persistent Notifications
   try {
     // Notify Buyer
-    if (isOnlinePaymob) {
+    if (requiresGatewayPayment) {
       await createNotification({
         userId: buyer.id,
         recipientId: buyer.id,
         title: `طلبك #${orderNumber} بانتظار استكمال السداد`,
-        message: `تم إنشاء طلبك رقم #${orderNumber} بقيمة ${orderDocument.total.toLocaleString('ar-EG')} ج.م. يرجى إتمام السداد عبر Paymob لتأكيد الطلب رسمياً وإرساله للورش الحرفية.`,
+        message: `تم إنشاء طلبك رقم #${orderNumber} بقيمة ${orderDocument.total.toLocaleString('ar-EG')} ج.م. يرجى إتمام السداد عبر بوابة الدفع لتأكيد الطلب رسمياً وإرساله للورش الحرفية.`,
         type: 'new_order',
         link: 'orders',
         recipientRole: 'buyer',
@@ -365,7 +377,7 @@ export async function createOrder(
 
     // Notify relevant sellers ONLY if order is already confirmed (e.g. COD)
     // For online Paymob, sellers are notified immediately once payment succeeds in markOrderPaidByPaymob!
-    if (!isOnlinePaymob) {
+    if (!requiresGatewayPayment) {
       for (const sId of distinctSellerIds) {
         let sellerUserId = await resolveSellerUserId(sId);
         if (!sellerUserId) sellerUserId = sId;
@@ -408,8 +420,12 @@ export async function createOrder(
       await createNotification({
         userId: adminId,
         recipientId: adminId,
-        title: `طلب شراء جديد #${orderNumber}`,
-        message: `تم إنشاء طلب شراء جديد #${orderNumber} بقيمة ${orderDocument.total.toLocaleString('ar-EG')} ج.م من المشتري ${buyer.name}.`,
+        title: requiresGatewayPayment
+          ? `طلب بانتظار تأكيد الدفع #${orderNumber}`
+          : `طلب شراء جديد #${orderNumber}`,
+        message: requiresGatewayPayment
+          ? `تم إنشاء طلب #${orderNumber} بقيمة ${orderDocument.total.toLocaleString('ar-EG')} ج.م من المشتري ${buyer.name}. لن يُرسل للورشة قبل تأكيد الدفع من بوابة الدفع.`
+          : `تم إنشاء طلب شراء جديد #${orderNumber} بقيمة ${orderDocument.total.toLocaleString('ar-EG')} ج.م من المشتري ${buyer.name}.`,
         type: 'new_order',
         link: 'admin-orders',
         recipientRole: 'admin',
@@ -663,8 +679,7 @@ export async function getSellerOrders(sellerId: string): Promise<OrderDocument[]
   const { db, isMongo } = await getDatabase();
 
   const isConfirmedForSeller = (ord: OrderDocument) => {
-    // Online Paymob orders must NOT appear to sellers until payment is confirmed (paid)
-    if (['paymob', 'paymob_card', 'paymob_wallet'].includes(ord.paymentMethod)) {
+    if (requiresGatewayPaymentConfirmation(ord.paymentMethod)) {
       return ord.paymentStatus === 'paid';
     }
     return true;
@@ -678,7 +693,7 @@ export async function getSellerOrders(sellerId: string): Promise<OrderDocument[]
           sellerIds: sellerId,
           $nor: [
             {
-              paymentMethod: { $in: ['paymob', 'paymob_card', 'paymob_wallet'] },
+              paymentMethod: { $in: PAYMENT_GATEWAY_METHODS },
               paymentStatus: { $ne: 'paid' }
             }
           ]
@@ -728,6 +743,14 @@ export async function updateSellerOrderStatus(
 
   if (!order.sellerIds.includes(sellerId) && seller.role !== 'admin') {
     throw new Error('ليس لديك صلاحية لتحديث هذا الطلب');
+  }
+
+  if (
+    requiresGatewayPaymentConfirmation(order.paymentMethod) &&
+    order.paymentStatus !== 'paid' &&
+    newStatus !== 'cancelled'
+  ) {
+    throw new Error('لا يمكن تأكيد الطلب أو بدء تجهيزه قبل تأكيد استلام الدفع من بوابة الدفع');
   }
 
   const previousStatus = order.status;
@@ -921,6 +944,14 @@ export async function updateAdminOrderStatus(
     throw new Error('الطلب غير موجود');
   }
 
+  if (
+    requiresGatewayPaymentConfirmation(order.paymentMethod) &&
+    order.paymentStatus !== 'paid' &&
+    ((newStatus && newStatus !== 'pending' && newStatus !== 'cancelled') || paymentStatus === 'paid')
+  ) {
+    throw new Error('يجب تأكيد الدفع من بوابة الدفع قبل تأكيد الطلب أو تغيير حالة الدفع');
+  }
+
   const previousStatus = order.status;
 
   if (newStatus) {
@@ -1062,6 +1093,10 @@ export async function adminVerifyOrderPayment(
 
   if (order.paymentStatus === 'paid') {
     throw new Error('تم تأكيد دفع هذا الطلب بالفعل مسبقاً');
+  }
+
+  if (requiresGatewayPaymentConfirmation(order.paymentMethod)) {
+    throw new Error('يتم تأكيد دفع هذا الطلب تلقائياً من بوابة الدفع، ولا يمكن تأكيده يدوياً');
   }
 
   const now = new Date().toISOString();

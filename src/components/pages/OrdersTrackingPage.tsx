@@ -33,17 +33,31 @@ export const OrdersTrackingPage: React.FC = () => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const payment = params.get('payment');
-    if (payment === 'success') {
-      addToast('تم تأكيد الدفع والطلب!', 'تم استلام وتأكيد سداد طلبك بنجاح عبر Paymob، وجاري الآن بدء التجهيز بالورشة.', 'success');
-      refreshOrders();
+    if (payment === 'success' || payment === 'checking') {
+      const orderId = params.get('orderId');
+      void (async () => {
+        await refreshOrders();
+        if (!orderId) {
+          addToast('جاري التحقق من الدفع', 'لم يصل تأكيد بوابة الدفع بعد. لن يبدأ تجهيز الطلب حتى يتم تأكيد استلام المبلغ.', 'info');
+          return;
+        }
+
+        try {
+          const paymentData = await getPaymentStatus(orderId, currentUser);
+          if (paymentData?.paymentStatus === 'paid') {
+            addToast('تم تأكيد الدفع والطلب', 'تأكدنا من استلام الدفع عبر Paymob، وتم إرسال الطلب للورشة.', 'success');
+          } else {
+            addToast('الدفع قيد التحقق', 'لم يصل تأكيد بوابة الدفع بعد. لن يبدأ تجهيز الطلب حتى يتم تأكيد استلام المبلغ.', 'info');
+          }
+        } catch {
+          addToast('الدفع قيد التحقق', 'تعذر التحقق الآن. لن يبدأ تجهيز الطلب حتى تؤكد بوابة الدفع استلام المبلغ.', 'info');
+        }
+      })();
     } else if (payment === 'failed') {
       addToast('لم يكتمل الدفع', 'لم يتم تأكيد طلبك لعدم اكتمال السداد. اضغط على زر "إتمام السداد وتأكيد الطلب" للمحاولة مجدداً.', 'error');
       refreshOrders();
-    } else if (payment === 'checking') {
-      addToast('جاري مراجعة الدفع', 'هنحدّث حالة الطلب فور تأكيد Paymob لاستلام المبلغ.', 'info');
-      refreshOrders();
     }
-  }, []);
+  }, [addToast, currentUser, refreshOrders]);
 
   const effectiveOrderId =
     selectedOrderId ||

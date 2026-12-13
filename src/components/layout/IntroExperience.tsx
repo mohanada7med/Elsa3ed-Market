@@ -673,7 +673,7 @@ export const IntroExperience: React.FC = () => {
                   className="mt-0.5 text-[10px] font-medium"
                   style={{ color: COLORS.muted }}
                 >
-                  الحكاية ورا كل حاجة
+                  الصعيد اللى بجد
                 </p>
               </div>
             </div>
@@ -990,7 +990,7 @@ export const IntroExperience: React.FC = () => {
                     className="mt-1 text-xs"
                     style={{ color: COLORS.muted }}
                   >
-                    الحكاية ورا كل حاجة
+                    الصعيد اللى بجد
                   </p>
                 </div>
               </div>

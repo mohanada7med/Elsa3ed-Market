@@ -258,15 +258,10 @@ router.post('/paymob/webhook', async (req: Request, res: Response) => {
 router.get('/paymob/processed', async (req: Request, res: Response) => {
   try {
     const { orderId, success } = req.query;
-    const isSuccess = success === 'true' || success === '1';
     const isExplicitFail = success === 'false' || success === '0';
 
     if (isExplicitFail) {
       return res.redirect(302, `/orders?orderId=${encodeURIComponent(String(orderId || ''))}&payment=failed`);
-    }
-
-    if (isSuccess) {
-      return res.redirect(302, `/orders?orderId=${encodeURIComponent(String(orderId || ''))}&payment=success`);
     }
 
     res.redirect(302, `/orders?orderId=${encodeURIComponent(String(orderId || ''))}&payment=checking`);
